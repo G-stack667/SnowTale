@@ -1,0 +1,12 @@
+# Local compiled binary & build artifacts
+/WinterIsComing
+*.app/
+*.dSYM/
+*_rw.dmg
+
+# macOS & editor files
+.DS_Store
+*.new
+.vscode/
+.idea/
+node_modules/
