@@ -95,7 +95,13 @@ import SpriteKit
         let plist = loginPlistURL
         if on {
             try? fm.createDirectory(at: plist.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let exe = Bundle.main.executablePath ?? ""
+            var exe = Bundle.main.executablePath ?? ""
+            if exe.hasPrefix("/Volumes/") {
+                let sysAppExe = "/Applications/SnowTale.app/Contents/MacOS/WinterIsComing"
+                let userAppExe = fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications/SnowTale.app/Contents/MacOS/WinterIsComing").path
+                if fm.isExecutableFile(atPath: sysAppExe) { exe = sysAppExe }
+                else if fm.isExecutableFile(atPath: userAppExe) { exe = userAppExe }
+            }
             let xml = """
             <?xml version="1.0" encoding="UTF-8"?>
             <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -156,7 +162,8 @@ import SpriteKit
         window.backgroundColor = .clear
         window.hasShadow = false
         window.ignoresMouseEvents = true
-        window.level = .screenSaver
+        window.sharingType = .none
+        window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1)
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
 
         let view = OverlaySKView(frame: NSRect(origin: .zero, size: screen.frame.size))
@@ -206,11 +213,13 @@ import SpriteKit
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        auroraSaver.stop()
         Stats.shared.flush()
     }
 
     @objc func spaceChanged() {
         scene.noteSpaceChange()
+        scene.dockAcc = 1.0
         guard !scene.isPaused, !stopRequested, !hiddenForFullscreen else { return }
         window.orderFrontRegardless()
         (window.contentView as? SKView)?.isPaused = false
@@ -270,19 +279,48 @@ import SpriteKit
     func detectFullscreenWindow() -> Bool {
         let myDisplay = CGDisplayBounds(CGMainDisplayID())
         let myPID = getpid()
+        let autoHideDock = DockTracker.isAutoHideEnabled()
         guard let info = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] else {
             return false
         }
+        var menuBarVisible = false
+        var dockWindowOnScreen = false
+        for w in info {
+            guard let layerN = w[kCGWindowLayer as String] as? NSNumber,
+                  let bd = w[kCGWindowBounds as String] as? NSDictionary,
+                  let b = CGRect(dictionaryRepresentation: bd as CFDictionary) else { continue }
+            let onscreen = (w[kCGWindowIsOnscreen as String] as? Bool) ?? true
+            let alpha = (w[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1
+            let owner = (w[kCGWindowOwnerName as String] as? String) ?? ""
+            let layer = layerN.intValue
+            if onscreen && layer == 24 && alpha >= 0.5 && owner == "Window Server" && b.intersects(myDisplay) && b.minY <= myDisplay.minY + 2 {
+                menuBarVisible = true
+            } else if onscreen && layer == 20 && (owner == "Dock" || owner == "程序坞") && b.intersects(myDisplay) {
+                dockWindowOnScreen = true
+            }
+        }
+        let notchSafeTop = max(56.0, myDisplay.height * 0.055)
         for w in info {
             guard let layerN = w[kCGWindowLayer as String] as? NSNumber, layerN.intValue == 0,
                   let pidN = w[kCGWindowOwnerPID as String] as? NSNumber, pidN.int32Value != myPID,
                   let bd = w[kCGWindowBounds as String] as? NSDictionary,
                   let b = CGRect(dictionaryRepresentation: bd as CFDictionary) else { continue }
+            if let onscreen = w[kCGWindowIsOnscreen as String] as? Bool, !onscreen { continue }
             let alpha = (w[kCGWindowAlpha as String] as? NSNumber)?.doubleValue ?? 1
             if alpha < 0.05 { continue }
-            if b.intersects(myDisplay), b.width >= myDisplay.width * 0.99, b.height >= myDisplay.height * 0.99 {
+            let reachesBottom = b.maxY >= myDisplay.maxY - 2.0
+            let reachesTop = (b.minY - myDisplay.minY) <= notchSafeTop
+            let isNativeFS = b.intersects(myDisplay) && b.width >= myDisplay.width * 0.99 && reachesBottom && reachesTop
+                && (b.height >= myDisplay.height * 0.99 || !autoHideDock || !dockWindowOnScreen || !menuBarVisible)
+            if isNativeFS {
+                let app = NSRunningApplication(processIdentifier: pidN.int32Value)
+                let bid = app?.bundleIdentifier ?? ""
                 let owner = (w[kCGWindowOwnerName as String] as? String) ?? ""
-                if owner != "Finder" && owner != "Dock" && owner != "Wallpaper" { return true }
+                let isDesktopShell = ((bid == "com.apple.finder" || owner == "Finder" || owner == "访达") && menuBarVisible && dockWindowOnScreen)
+                    || bid == "com.apple.dock" || bid.contains("wallpaper") || bid == "com.apple.WindowManager"
+                    || bid == "com.apple.screencaptureui" || bid.lowercased().contains("quicklook")
+                    || owner == "Dock" || owner == "程序坞" || owner == "Wallpaper"
+                if !isDesktopShell && (app?.activationPolicy == .regular || app == nil) { return true }
             }
         }
         return false
@@ -378,7 +416,8 @@ import SpriteKit
         let size = p.frame.size
         var x = b.midX - size.width / 2
         if vis.width > 0 { x = max(vis.minX + 6, min(x, vis.maxX - size.width - 6)) }
-        let y = b.minY - 6 - size.height
+        var y = b.minY - 6 - size.height
+        if vis.height > 0 { y = max(vis.minY + 6, y) }
         p.setFrameOrigin(NSPoint(x: round(x), y: round(y)))
 
         p.alphaValue = 1
