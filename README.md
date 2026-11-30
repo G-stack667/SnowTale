@@ -121,3 +121,10 @@ zsh build.sh
 - 本项目基于 [MIT License](LICENSE) 开源。
 - 桌面飘雪创意与基础物理灵感源自开源项目 [yike-shi/WINTER_IS_COMING](https://github.com/yike-shi/WINTER_IS_COMING)。
 - 内置 5 首圣诞原声曲目（*We Wish You a Merry Christmas*、*Jingle Bells*、*Deck the Halls B*、*Silent Night*、*Dance of the Sugar Plum Fairies*）由 **Kevin MacLeod** ([incompetech.com](https://incompetech.com/)) 创作，基于 **Creative Commons: By Attribution 4.0 (CC BY 4.0)** 许可免费使用。
+
+## ☕ 打赏
+
+如果 SnowTale 对你有帮助，欢迎请作者喝杯咖啡：
+
+<img src="assets/donate-alipay.jpg" width="300" alt="支付宝打赏码">
+
