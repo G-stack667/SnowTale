@@ -4,9 +4,6 @@ use tauri::{
     Manager, WebviewWindow,
 };
 
-#[cfg(target_os = "windows")]
-use window_shadows::set_shadow;
-
 const OVERLAY_LABEL: &str = "snowtale-overlay";
 
 fn overlay_window(app: &tauri::App) -> Option<WebviewWindow> {
@@ -42,7 +39,6 @@ fn configure_windows_overlay(window: &WebviewWindow) -> tauri::Result<()> {
         }
     }
 
-    let _ = set_shadow(window, false);
     Ok(())
 }
 
