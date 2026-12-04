@@ -27,13 +27,11 @@ fn apply_transparent(hwnd: HWND, transparent: bool) -> tauri::Result<()> {
     let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
     let layered = WS_EX_LAYERED.0 as isize;
     let transparent_style = WS_EX_TRANSPARENT.0 as isize;
-    let mut new_style = if transparent {
-        ex_style | layered | transparent_style
+    let mut new_style = ex_style | layered;
+    if transparent {
+        new_style |= transparent_style;
     } else {
-        (ex_style | layered) & !transparent_style
-    };
-    if !transparent {
-        new_style &= !WS_EX_LAYERED.0 as isize;
+        new_style &= !transparent_style;
     }
     unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new_style) };
     Ok(())
@@ -115,7 +113,7 @@ fn toggle_settings_window(app: tauri::AppHandle, visible: bool) -> tauri::Result
         #[cfg(target_os = "windows")]
         apply_transparent(window.hwnd()?, true)?;
         let _ = window.hide();
-        let _ = window.emit("settings-window-closed", ());
+        let _ = app.emit_to(OVERLAY_LABEL, "settings-window-closed", ());
     }
     Ok(visible)
 }

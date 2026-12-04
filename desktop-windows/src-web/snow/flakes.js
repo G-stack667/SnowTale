@@ -134,7 +134,7 @@ export class SnowField {
       flake.y += flake.speed * dt
       if (flake.sparkle) flake.rotation += dt * 0.5
       const surface = this.groundSurface(flake.x)
-      if (flake.y <= surface) {
+      if (flake.y >= surface) {
         this.depositGround(flake.x, flake.physicsSize * 0.12)
         Stats.addFlake()
         Object.assign(flake, this.createFlake())
@@ -158,14 +158,14 @@ export class SnowField {
     path.lineTo(this.width, this.height)
     path.closePath()
     ctx.fillStyle = 'rgba(133, 158, 219, 0.90)'
-    ctx.save(); ctx.translate(0, -1.5); ctx.fill(path); ctx.restore()
+    ctx.save(); ctx.translate(0, 1.5); ctx.fill(path); ctx.restore()
     ctx.fillStyle = 'rgba(255, 251, 244, 0.97)'
     ctx.fill(path)
     ctx.beginPath()
     let started = false
     for (let col = 0; col < this.ground.length; col += 1) {
       const x = col * Cfg.colW
-      const y = this.height - this.ground[col] + 0.6
+      const y = this.height - this.ground[col] - 0.6
       if (this.ground[col] > 0.6) {
         if (started) ctx.lineTo(x, y)
         else { ctx.moveTo(x, y); started = true }

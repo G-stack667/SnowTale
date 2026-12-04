@@ -152,13 +152,13 @@ export class GiftScene {
   }
 }
 
-export function drawGift(ctx, x, y, rot, styleIndex, scale = 1) {
+export function drawGift(ctx, x, y, rot, styleIndex, scale = 1, flip = true) {
   const [box, lid, ribbon, dot] = giftThemes[styleIndex % giftThemes.length]
   const [w, h] = giftSizes[styleIndex % giftSizes.length]
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(rot)
-  ctx.scale(scale, -scale)
+  ctx.scale(scale, flip ? -scale : scale)
   ctx.fillStyle = box
   ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 2.5); ctx.fill()
   ctx.fillStyle = lid

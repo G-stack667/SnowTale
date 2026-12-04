@@ -471,5 +471,5 @@ function drawTree(ctx, tree, time) {
 }
 
 function drawGiftOnTree(ctx, gift) {
-  drawGift(ctx, gift.x, gift.y, 0, gift.style, 0.55)
+  drawGift(ctx, gift.x, gift.y, 0, gift.style, 0.55, false)
 }

@@ -40,8 +40,13 @@ async function openSettingsWindow() {
     const tauri = await import('@tauri-apps/api/core')
     const opened = await tauri.invoke('toggle_settings_window', { visible: true })
     settingsWindowOpen = Boolean(opened)
-    if (settingsWindowOpen) showPanel.classList.add('hidden')
-    else showPanel.classList.remove('hidden')
+    if (settingsWindowOpen) {
+      showPanel.classList.add('hidden')
+      hitTest.current = false
+      void hitTest.set?.(false)
+    } else {
+      showPanel.classList.remove('hidden')
+    }
   } catch {
     showPanel.classList.remove('hidden')
   }
@@ -141,7 +146,7 @@ async function syncSceneHitTest(x, y) {
   const rect = settingsOpen ? await hitTest.settingsRect() : null
   const overShowPanel = showOpen && pointOverShowPanel(x, y)
   const overSettings = settingsOpen && pointOverSettingsRect(x, y, rect)
-  const shouldCapture = overShowPanel || overSettings || hitSceneObject(x, y)
+  const shouldCapture = overShowPanel || hitSceneObject(x, y)
   hitTest.settingsOpen = settingsOpen
   if (shouldCapture === hitTest.current) return
   hitTest.current = shouldCapture

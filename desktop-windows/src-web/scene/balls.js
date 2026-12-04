@@ -171,14 +171,15 @@ function drawSnowman(ctx, snowman) {
   const B = snowman.baseR || 19
   const bodyR = snowman.bodyR || 14
   const R = snowman.headR || 10
-  const baseY = -B
-  const bodyY = baseY - B - bodyR
-  const headY = bodyY - bodyR - R
+  const baseY = B
+  const bodyY = B + bodyR
+  const headY = bodyY + bodyR + R
   const red = '#d1292e'
   const hatDark = '#242424'
   const brown = '#6b4729'
   ctx.save()
   ctx.translate(snowman.x + wobble, snowman.y)
+  ctx.scale(1, -1)
   ctx.fillStyle = 'rgba(255,255,255,0.95)'
   ctx.beginPath(); ctx.arc(0, baseY, B, 0, Math.PI * 2); ctx.fill()
   ctx.beginPath(); ctx.arc(0, bodyY, bodyR, 0, Math.PI * 2); ctx.fill()
@@ -218,9 +219,9 @@ function drawSnowman(ctx, snowman) {
   ctx.save(); ctx.translate(R * 0.3, headY - R * 1.55); ctx.rotate(-0.15); ctx.beginPath(); ctx.roundRect(0, 0, R * 0.28, R * 0.7, R * 0.08); ctx.fill(); ctx.restore()
 
   ctx.fillStyle = hatDark
-  ctx.beginPath(); ctx.roundRect(-R * 0.775, headY + R * 0.77, R * 1.55, Math.max(2.2, R * 0.22), R * 0.08); ctx.fill()
-  ctx.beginPath(); ctx.roundRect(-R * 0.5, headY + R * 0.89, R, R * 0.85, R * 0.1); ctx.fill()
+  ctx.beginPath(); ctx.roundRect(-R * 0.775, headY + R * 0.88 - R * 0.11, R * 1.55, Math.max(2.2, R * 0.22), R * 0.08); ctx.fill()
+  ctx.beginPath(); ctx.roundRect(-R * 0.5, headY + R * 0.88, R, R * 0.85, R * 0.1); ctx.fill()
   ctx.fillStyle = red
-  ctx.beginPath(); ctx.roundRect(-R * 0.51, headY + R * 0.94, R * 1.02, Math.max(1.6, R * 0.18), 0); ctx.fill()
+  ctx.beginPath(); ctx.roundRect(-R * 0.51, headY + R * 1.03 - Math.max(1.6, R * 0.18) / 2, R * 1.02, Math.max(1.6, R * 0.18), 0); ctx.fill()
   ctx.restore()
 }
