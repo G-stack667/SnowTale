@@ -163,7 +163,7 @@ fn startup_shortcut_path() -> io::Result<PathBuf> {
 #[cfg(windows)]
 #[tauri::command]
 fn login_enabled() -> tauri::Result<bool> {
-    Ok(startup_shortcut_path()?.exists())
+    Ok(startup_shortcut_path().map_err(tauri::Error::Io)?.exists())
 }
 
 #[cfg(not(windows))]
@@ -193,9 +193,9 @@ fn close_screensaver(app: tauri::AppHandle) -> tauri::Result<()> {
 #[cfg(windows)]
 #[tauri::command]
 fn set_login(_app: tauri::AppHandle, on: bool) -> tauri::Result<bool> {
-    let shortcut = startup_shortcut_path()?;
+    let shortcut = startup_shortcut_path().map_err(tauri::Error::Io)?;
     if on {
-        let exe = std::env::current_exe()?;
+        let exe = std::env::current_exe().map_err(tauri::Error::Io)?;
         let script = format!(
             "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}'); $s.TargetPath='{}'; $s.WorkingDirectory='{}'; $s.Save()",
             shortcut.display(),
@@ -204,12 +204,16 @@ fn set_login(_app: tauri::AppHandle, on: bool) -> tauri::Result<bool> {
         );
         let shell = std::process::Command::new("powershell")
             .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-            .status()?;
+            .status()
+            .map_err(tauri::Error::Io)?;
         if !shell.success() {
-            return Err(io::Error::new(ErrorKind::Other, "startup shortcut creation failed"));
+            return Err(tauri::Error::Io(io::Error::new(
+                ErrorKind::Other,
+                "startup shortcut creation failed",
+            )));
         }
     } else if shortcut.exists() {
-        fs::remove_file(&shortcut)?;
+        fs::remove_file(&shortcut).map_err(tauri::Error::Io)?;
     }
     Ok(shortcut.exists())
 }
