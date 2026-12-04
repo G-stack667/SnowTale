@@ -37,9 +37,9 @@ export class BuddyScene {
     Cfg.buddyCounts.forEach((count, index) => {
       const meta = Cfg.buddies[index]
       const prefersDock = [0, 1, 5].includes(index)
-      const side = (index === 0 || index === 2 || (index === 4 && nth % 2 === 0)) ? -1 : 1
       const maxCount = Math.min(3, count, Math.max(0, 14 - this.buddies.length))
       for (let nth = 0; nth < maxCount; nth += 1) {
+        const side = (index === 0 || index === 2 || (index === 4 && nth % 2 === 0)) ? -1 : 1
         let x
         let y
         if (prefersDock) {

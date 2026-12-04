@@ -109,6 +109,7 @@ export class SnowballScene {
               vy: rnd(90, 210),
               falling: true,
               dragging: false,
+              below: null,
               specks: this.makeSpecks(),
               shooter: null,
             })
