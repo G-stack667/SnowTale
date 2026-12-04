@@ -38,7 +38,7 @@ export class SnowField {
   }
 
   syncCount() {
-    const target = Cfg.saveBattery ? Math.min(Cfg.targetFlakes, 140) : Cfg.targetFlakes
+    const target = Cfg.effectiveTargetFlakes
     while (this.flakes.length < target) this.flakes.push(this.createFlake(true))
     if (this.flakes.length > target) this.flakes.length = target
   }
@@ -66,8 +66,7 @@ export class SnowField {
   }
 
   fallSpeed() {
-    const fraction = Math.max(0, Math.min(1, (Cfg.targetFlakes - 40) / 910))
-    return 1.15 + fraction * 1.95
+    return Cfg.fallSpeed
   }
 
   togglePause() {
@@ -78,7 +77,7 @@ export class SnowField {
   update(delta) {
     if (this.paused) return
     const dt = Math.min(50, delta) / 1000
-    const gust = 0.75 + Math.max(0, Math.min(1, (Cfg.targetFlakes - 40) / 910)) * 1.10
+    const gust = Cfg.gustScale
     for (const flake of this.flakes) {
       flake.phase += dt * flake.swayFreq
       flake.y += flake.speed * dt

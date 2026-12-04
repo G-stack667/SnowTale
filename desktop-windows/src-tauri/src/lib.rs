@@ -26,6 +26,8 @@ fn configure_windows_overlay(window: &WebviewWindow) -> tauri::Result<()> {
         let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
         let layered = WS_EX_LAYERED.0 as isize;
         let transparent = WS_EX_TRANSPARENT.0 as isize;
+        // 与原 macOS 的 ignoresMouseEvents=true 对齐：默认整窗穿透；
+        // 仅当 Web 层判定命中伙伴/礼物/树/雪球或面板可见时，再通过命令解除穿透。
         let new_style = ex_style | layered | transparent;
         unsafe {
             SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new_style);
@@ -51,6 +53,31 @@ fn toggle_pause(app: tauri::AppHandle) -> tauri::Result<bool> {
 #[tauri::command]
 fn quit_app(app: tauri::AppHandle) {
     app.exit(0);
+}
+
+#[cfg(windows)]
+#[tauri::command]
+fn set_overlay_hit_test(window: tauri::WebviewWindow, hits: bool) -> tauri::Result<()> {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_TRANSPARENT,
+    };
+
+    let hwnd = window.hwnd()?;
+    let transparent = WS_EX_TRANSPARENT.0 as isize;
+    let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
+    let new_style = if hits {
+        ex_style & !transparent
+    } else {
+        ex_style | transparent
+    };
+    unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new_style) };
+    Ok(())
+}
+
+#[cfg(not(windows))]
+#[tauri::command]
+fn set_overlay_hit_test(_window: tauri::WebviewWindow, _hits: bool) -> tauri::Result<()> {
+    Ok(())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -99,7 +126,7 @@ pub fn run() {
             "quit" => app.exit(0),
             _ => {}
         })
-        .invoke_handler(tauri::generate_handler![toggle_pause, quit_app])
+        .invoke_handler(tauri::generate_handler![toggle_pause, quit_app, set_overlay_hit_test])
         .run(tauri::generate_context!())
         .expect("error while running SnowTale Windows app");
 }

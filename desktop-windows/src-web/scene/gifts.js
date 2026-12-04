@@ -22,7 +22,7 @@ export class GiftScene {
   resize(width, height) { this.width = width; this.height = height }
 
   dropBatch(x, y, dir = 1, waveId = 0) {
-    if (!Cfg.christmasTreesEnabled && this.gifts.length >= 72) return
+    if (this.gifts.length >= 72) return
     const batch = 2 + Math.floor(Math.random() * 2)
     for (let i = 0; i < batch; i += 1) {
       this.gifts.push({

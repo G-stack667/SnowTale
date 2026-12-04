@@ -32,6 +32,12 @@ export class SnowballScene {
     this.spawnAt(x, y, { vx, vy, shooter }, 10.5)
   }
 
+  addStackedPart(ball) {
+    if (!Cfg.snowballsEnabled) return
+    if (this.balls.length >= Cfg.maxBalls) this.balls.shift()
+    this.balls.push({ ...ball, specks: this.makeSpecks(), shooter: null })
+  }
+
   makeSpecks() {
     return Array.from({ length: 5 }, () => ({
       dx: Math.random() * 2 - 1, dy: Math.random() * 2 - 1, o: Math.random() * 0.35,

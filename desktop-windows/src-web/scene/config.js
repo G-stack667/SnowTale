@@ -6,7 +6,7 @@ export const Cfg = {
   driftDepth: 24,
   colW: 3,
   gravity: 900,
-  pollInterval: 1 / 30,
+  get pollInterval() { return this.saveBattery ? 1 / 15 : 1 / 30 },
   maxClumps: 900,
   dockPad: 10,
   dockTopOffset: -1,
@@ -44,6 +44,14 @@ export const Cfg = {
   santaWithReindeer: true,
   reindeerFlightDuration: 9.0,
 
+  get intensityFraction() { return Math.max(0, Math.min(1, (this.targetFlakes - 40) / 910)) },
+  get fallSpeed() { return 1.15 + this.intensityFraction * 1.95 },
+  get gustScale() { return 0.75 + this.intensityFraction * 1.10 },
+  get effectiveTargetFlakes() { return this.saveBattery ? Math.min(this.targetFlakes, 140) : this.targetFlakes },
+  get windowPileMax() { return Math.max(8, this.driftDepth * 0.68) },
+  get dockPileMax() { return Math.max(10, this.driftDepth * 0.85) },
+  get groundPileMax() { return this.driftDepth },
+
   flakesInFront: true,
   inFrontFraction: 0.45,
 
@@ -70,7 +78,7 @@ export const Cfg = {
     ['#ff4d85', '#52ebb8', '#ffb3d9', '#faf6ff'],
   ],
 
-  reindeerOptions: [1, 3, 5, 10],
+  reindeerOptions: [1, 5, 10, 30],
   sweepOptions: [1, 3, 5, 10],
   screensaverOptions: [0, 30, 60, 180, 300, 600],
 
@@ -87,7 +95,9 @@ const PERSIST_KEY = 'snowtale_windows_settings_v1'
 const persisted = loadPersisted()
 Object.assign(Cfg, persisted.settings || {})
 Cfg.buddyCounts = [0, 1, 2, 3, 4, 5].map((n) => Number(Cfg.buddyCounts[n] ?? 1))
-if (!Cfg.reindeerOptions.includes(Cfg.reindeerInterval / 60)) Cfg.reindeerInterval *= 60
+if (!Cfg.reindeerOptions.includes(Cfg.reindeerInterval / 60)) Cfg.reindeerInterval = Cfg.reindeerOptions[0] * 60
+if (!Cfg.sweepOptions.includes(Cfg.sweepInterval / 60)) Cfg.sweepInterval = Cfg.sweepOptions[0] * 60
+if (!Cfg.screensaverOptions.includes(Cfg.screensaverIdleSeconds)) Cfg.screensaverIdleSeconds = 0
 
 export function saveSettings() {
   const { buddies, plowStyles, garlandPalettes, reindeerOptions, sweepOptions, screensaverOptions, builtInTracks, ...settings } = Cfg

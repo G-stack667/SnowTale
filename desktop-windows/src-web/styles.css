@@ -31,6 +31,14 @@ html, body {
   height: 100vh;
   pointer-events: none;
   touch-action: none;
+  z-index: 1;
+}
+
+.panel, .show-panel {
+  position: fixed;
+  pointer-events: auto;
+  touch-action: manipulation;
+  z-index: 20;
 }
 
 .panel {
@@ -143,7 +151,6 @@ input[type="range"] { width: 100%; accent-color: var(--cyan); }
 .footer { margin-top: 12px; flex-wrap: wrap; }
 
 .show-panel {
-  position: fixed;
   top: 12px;
   right: 12px;
   width: 40px;

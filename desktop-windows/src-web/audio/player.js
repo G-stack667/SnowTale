@@ -16,6 +16,7 @@ export class HolidayPlayer {
     this.audio = new Audio()
     this.audio.volume = this.volume
     this.audio.addEventListener('ended', () => this.nextTrack())
+    this.restoreLocalTracks()
   }
 
   get currentTrack() {
@@ -82,21 +83,54 @@ export class HolidayPlayer {
     this.audio.volume = this.volume
   }
 
+  addLocalFiles(files) {
+    const existing = new Set(this.tracks.map((track) => track.title))
+    const added = []
+    for (const file of files || []) {
+      const title = file.name.replace(/\.[^.]+$/, '')
+      if (existing.has(title)) continue
+      const track = { title, subtitle: '本地音乐', url: URL.createObjectURL(file), isBuiltIn: false }
+      existing.add(title)
+      this.tracks.push(track)
+      added.push(track)
+    }
+    this.persistLocalTracks()
+    if (added.length) {
+      this.currentIndex = this.tracks.indexOf(added[0])
+      this.playCurrent()
+    } else {
+      this.emit()
+    }
+  }
+
+  persistLocalTracks() {
+    try {
+      const local = this.tracks.filter((track) => !track.isBuiltIn).map(({ title, subtitle }) => ({ title, subtitle }))
+      localStorage.setItem('snowtale_local_music', JSON.stringify(local))
+    } catch { /* browser preview */ }
+  }
+
   emit() {
     this.onStateChange?.()
   }
 }
 
 // 与原 Audio.swift 中 Jingle.play / playSantaArrival 对应的 Web Audio 合成音。
-export function playJingle() {
+async function ensureAudioCtx(ctx) {
+  if (ctx.state === 'suspended') await ctx.resume()
+}
+
+export async function playJingle() {
   const ctx = HolidayPlayer.audioCtx ||= new (window.AudioContext || window.webkitAudioContext)()
+  await ensureAudioCtx(ctx)
   const notes = [[0, .24], [.30, .24], [.60, .36], [1.08, .24], [1.38, .24], [1.68, .36]]
   const freq = 659.25
   notes.forEach(([start, duration]) => bell(ctx, freq, start, duration, 0.11))
 }
 
-export function playSantaArrival() {
+export async function playSantaArrival() {
   const ctx = HolidayPlayer.audioCtx ||= new (window.AudioContext || window.webkitAudioContext)()
+  await ensureAudioCtx(ctx)
   const notes = [
     [0, .45, 523.25], [.14, .45, 659.25], [.28, .50, 783.99],
     [.42, .65, 1046.50], [.62, .85, 1318.51], [.95, .35, 783.99],

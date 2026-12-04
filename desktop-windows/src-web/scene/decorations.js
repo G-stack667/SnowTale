@@ -4,6 +4,7 @@ export class GarlandScene {
   constructor(width) {
     this.width = width
     this.bulbs = []
+    this.musicBoost = 1
     this.rebuild()
   }
 
@@ -25,14 +26,15 @@ export class GarlandScene {
     }
   }
 
-  draw(ctx, time) {
+  draw(ctx, time, musicPlaying = false) {
+    this.musicBoost = musicPlaying ? 1.45 : 1.0
     if (!this.bulbs.length) return
     ctx.strokeStyle = 'rgba(23,61,35,0.92)'
     ctx.lineWidth = 1.5
     ctx.beginPath()
     this.bulbs.forEach((bulb, index) => index ? ctx.lineTo(bulb.x, bulb.y) : ctx.moveTo(bulb.x, bulb.y))
     ctx.stroke()
-    const freq = 1.2 + Cfg.garlandTwinkle * 7.8
+    const freq = (1.2 + Cfg.garlandTwinkle * 7.8) * this.musicBoost
     for (const bulb of this.bulbs) {
       const pulse = 0.5 + 0.5 * Math.sin(time * freq + bulb.phase)
       ctx.globalAlpha = 0.35 + pulse * 0.65
@@ -70,7 +72,7 @@ export class PlowScene {
 
   update(delta) {
     if (!this.active) return
-    const speed = this.width / Cfg.sweepDuration / 1000 * Cfg.plowSpeedScale
+    const speed = this.width / Cfg.sweepDuration / 1000 * Cfg.plowSpeedScale * (Cfg.plowLivePreview ? 1 : 0.72)
     this.x += this.direction * speed * delta
     const finished = this.direction > 0 ? this.x > this.width + 120 : this.x < -120
     if (finished) {
@@ -104,6 +106,7 @@ export class ReindeerScene {
     this.x = -160
     this.y = 90
     this.lastFlight = -999
+    this.dropAcc = 0
   }
 
   resize(width) { this.width = width }
@@ -113,7 +116,7 @@ export class ReindeerScene {
     if (time - this.lastFlight > Cfg.reindeerInterval) this.start()
   }
 
-  start() { this.active = true; this.x = -160; this.y = 70 + Math.random() * 70; this.dropped = false }
+  start() { this.active = true; this.x = -160; this.y = 70 + Math.random() * 70; this.dropped = false; this.dropAcc = 0 }
 
   update(delta) {
     if (!this.active) return
@@ -123,7 +126,7 @@ export class ReindeerScene {
 
   maybeDropGifts(dt, giftScene) {
     if (!this.active || this.x < 10 || this.x > this.width - 10) return
-    this.dropAcc = (this.dropAcc || 0) + dt
+    this.dropAcc += dt
     const interval = Cfg.santaWithReindeer ? 0.28 : 0.55
     if (this.dropAcc >= interval) {
       this.dropAcc = 0
@@ -178,7 +181,12 @@ export class TreeScene {
   }
 
   addTree() {
-    this.trees.push({ x: Math.random() * this.width, y: this.height - 18, scale: 0.9, baseScale: 0.9, phase: Math.random() * Math.PI * 2, gifts: [], tapTime: -99, shake: 0 })
+    const wantDock = Cfg.christmasTreePlacement === 0 || (Cfg.christmasTreePlacement === 2 && Math.random() < 0.5)
+    const x = wantDock
+      ? this.width * (0.14 + Math.random() * 0.72)
+      : Math.random() < 0.5 ? Math.min(140, this.width * 0.12) : Math.max(this.width - 140, this.width * 0.88)
+    const scale = wantDock ? 0.72 : 0.92
+    this.trees.push({ x, y: this.height - 18, scale, baseScale: scale, onDock: wantDock, anchorFrac: x / this.width, phase: Math.random() * Math.PI * 2, gifts: [], tapTime: -99, shake: 0 })
   }
 
   clear() { this.trees = [] }
@@ -233,10 +241,18 @@ export class TreeScene {
   }
 
   update(delta, time) {
+    const dt = Math.min(50, delta) / 1000
     for (const tree of this.trees) {
-      tree.shake = Math.max(0, tree.shake - delta / 1000)
-      tree.magicRing = Math.max(0, (tree.magicRing || 0) - delta / 1000)
-      tree.targetY = this.height - 18
+      tree.shake = Math.max(0, tree.shake - dt)
+      tree.magicRing = Math.max(0, (tree.magicRing || 0) - dt)
+      const targetY = tree.onDock ? this.height - 22 : this.height - 18
+      tree.y += (targetY - tree.y) * (1 - Math.pow(0.0004, dt))
+      if (tree.gifts.length) {
+        const targetScale = Math.min(tree.baseScale * 2.26, tree.baseScale * (1 + tree.gifts.length * 0.14))
+        tree.scale += (targetScale - tree.scale) * (1 - Math.pow(0.003, dt))
+      } else {
+        tree.scale += (tree.baseScale - tree.scale) * (1 - Math.pow(0.003, dt))
+      }
     }
   }
 

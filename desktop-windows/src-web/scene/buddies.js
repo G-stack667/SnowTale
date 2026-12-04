@@ -172,6 +172,19 @@ export class BuddyScene {
     buddy.action = 'wall'
   }
 
+  buildTinySnowman(buddy) {
+    if (!Cfg.snowballsEnabled || !this.onTossBall) return
+    const bx = Math.max(24, Math.min(this.width - 24, buddy.x + buddy.dir * 24))
+    const radii = [19, 14, 10]
+    let under = null
+    radii.forEach((r, index) => {
+      const y = under ? under.y + under.r + r * 0.82 : this.height - GROUND_PADDING - r
+      const ball = { x: bx, y, r, vx: 0, vy: 0, falling: false, dragging: false, below: under, snowmanPart: true }
+      under = ball
+      this.onTossBall?.({ x: ball.x, y: ball.y, vx: 0, vy: 0, shooter: buddy, r })
+    })
+  }
+
   tossBall(buddy) {
     buddy.dir = buddy.dir || 1
     const targetX = buddy.x + buddy.dir * rnd(130, 240)
@@ -199,7 +212,7 @@ export class BuddyScene {
     effects.burst(buddy.x + buddy.dir * 26, buddy.y + 16, { hearts: false, count: 10 })
   }
 
-  update(delta, time, effects, world = { gifts: [], trees: [], balls: [] }) {
+  update(delta, time, effects, world = { gifts: [], trees: [], balls: [], snowmen: [] }) {
     const dt = Math.min(50, delta) / 1000
     const ground = this.height - GROUND_PADDING
     for (const buddy of this.buddies) {
@@ -231,7 +244,7 @@ export class BuddyScene {
         continue
       }
 
-      const nearbyGift = !buddy.rushingGift ? world.gifts.find((g) => Math.abs(g.x - buddy.x) < this.width * 0.35 && Math.abs(g.y - buddy.y) < 120) : null
+      const nearbyGift = !buddy.rushingGift ? world.gifts.find((g) => g.resting && Math.abs(g.x - buddy.x) < this.width * 0.35 && Math.abs(g.y - buddy.y) < 120) : null
       if (nearbyGift) {
         buddy.rushingGift = nearbyGift
         buddy.action = 'stroll'
@@ -244,6 +257,7 @@ export class BuddyScene {
           buddy.rushingGift = null
         } else {
           buddy.dir = gift.x >= buddy.x ? 1 : -1
+          buddy.action = 'stroll'
           buddy.x += buddy.dir * Math.max(92, buddy.speed * 1.9) * dt
           if (Math.hypot(gift.x - buddy.x, gift.y - buddy.y) < 26) {
             buddy.rushingGift = null
@@ -260,6 +274,7 @@ export class BuddyScene {
           buddy.treeCooldown = rnd(9, 15)
           buddy.dir = nearTree.x >= buddy.x ? 1 : -1
           if (buddy.vy <= 1) { buddy.vy = 150; buddy.falling = true }
+          if (nearTree.onDock && Math.random() < 0.22) nearTree.falling = true
           nearTree.shake = 0.45
           effects.burst(nearTree.x, nearTree.y - 34 * nearTree.scale, { hearts: true })
         }
@@ -292,7 +307,7 @@ export class BuddyScene {
         }
       }
 
-      if (buddy.cannonCooldown <= 0 && buddy.action === 'stroll' && Math.random() < 0.025) {
+      if (Cfg.snowballsEnabled && buddy.cannonCooldown <= 0 && buddy.action === 'stroll' && Math.random() < 0.025) {
         const targets = [
           ...(world.trees || []).filter((tree) => Math.abs(tree.x - buddy.x) > 75 && Math.abs(tree.x - buddy.x) < 560)
             .map((tree) => ({ x: tree.x, y: tree.y - 34 * tree.scale, kind: 'tree', ref: tree })),
@@ -325,6 +340,11 @@ export class BuddyScene {
       }
 
       if (buddy.falling) {
+        buddy.vx *= Math.pow(0.985, dt * 60)
+        if (buddy.y > this.height - 52 && buddy.vy > 0) {
+          buddy.y = this.height - 52
+          buddy.vy = -buddy.vy * 0.45
+        }
         buddy.vy -= Cfg.gravity * 0.72 * dt
         buddy.x += buddy.vx * dt
         buddy.y += buddy.vy * dt
@@ -335,21 +355,30 @@ export class BuddyScene {
           buddy.action = 'stroll'
           buddy.parachute = false
         }
-        if (buddy.vy < -PARACHUTE_SKILL.start && !buddy.parachute) {
+        if (buddy.vy < -75 && !buddy.parachute) {
           buddy.parachute = true
           effects.burst(buddy.x, buddy.y + 38, { hearts: false, count: 10 })
         }
-        if (buddy.parachute) buddy.vy = Math.max(buddy.vy, -PARACHUTE_SKILL.min)
-        if (buddy.x <= 18 || buddy.x >= this.width - 18) {
+        if (buddy.parachute) {
+          buddy.vy += (-72 - buddy.vy) * Math.min(1, dt * 6.5)
+          buddy.vx += (Cfg.windBias * 44 - buddy.vx * 0.85) * dt
+        }
+        if (buddy.y > 75 && ((buddy.x <= 18 && buddy.vx < -35) || (buddy.x >= this.width - 18 && buddy.vx > 35))) {
           this.attachWall(buddy, buddy.x < this.width * 0.5 ? -1 : 1)
         }
         continue
       }
 
       if (buddy.action === 'stroll') {
-        buddy.x += buddy.dir * buddy.speed * dt
+        const moveSpeed = buddy.rushingGift ? Math.max(92, buddy.speed * 1.9) : buddy.speed
+        buddy.x += buddy.dir * moveSpeed * dt
         if (buddy.x < 36) { buddy.x = 36; buddy.dir = 1 }
         if (buddy.x > this.width - 36) { buddy.x = this.width - 36; buddy.dir = -1 }
+        if (!buddy.rushingGift && buddy.wallCooldown <= 0 && (buddy.x <= 34 || buddy.x >= this.width - 34) && Math.random() < 0.45) {
+          this.attachWall(buddy, buddy.x < this.width * 0.5 ? -1 : 1)
+          buddy.wallClimbDir = 1
+          continue
+        }
         if (!buddy.rushingGift && buddy.ladderCooldown <= 0 && Math.random() < 0.018) {
           const edgeX = buddy.dir < 0 ? 36 : this.width - 36
           buddy.ladderStart = { x: buddy.x, y: ground }
@@ -360,13 +389,23 @@ export class BuddyScene {
         }
         if (buddy.timer <= 0) {
           const roll = Math.random()
-          buddy.action = roll < 0.42 ? 'idle' : roll < 0.62 ? 'hop' : 'stroll'
-          buddy.timer = rnd(0.5, 1.4)
+          if (roll < 0.30 && Cfg.snowballsEnabled) buddy.action = 'throwBall'
+          else if (roll < 0.44 && Cfg.snowballsEnabled && buddy.snowmanCooldown <= 0) { buddy.action = 'buildSnowman'; buddy.snowmanCooldown = 34 }
+          else buddy.action = 'idle'
+          buddy.timer = buddy.action === 'throwBall' ? 0.8 : buddy.action === 'buildSnowman' ? 1.0 : rnd(1.0, 2.2)
         }
       } else if (buddy.action === 'idle') {
         buddy.bodyY = Math.abs(Math.sin(time * 3.2 + buddy.kind)) * 1.0
-        if (buddy.timer <= 0) { buddy.action = 'stroll'; buddy.speed = rnd(36, 58); buddy.timer = rnd(0.5, 1.2) }
-      } else if (buddy.action === 'hop') {
+        if (buddy.timer <= 0) { if (Math.random() < 0.5) buddy.dir = -buddy.dir; buddy.action = 'stroll'; buddy.speed = rnd(36, 58); buddy.timer = rnd(2.5, 5.5) }
+      } else if (buddy.action === 'throwBall') {
+        buddy.bodyY = 0
+        if (buddy.timer > 0.45 && buddy.timer - dt <= 0.45) this.tossBall(buddy)
+        if (buddy.timer <= 0) { buddy.action = 'stroll'; buddy.timer = rnd(2.5, 4.5) }
+      } else if (buddy.action === 'buildSnowman') {
+        buddy.bodyY = Math.abs(Math.sin(time * 12)) * 2.5
+        if (buddy.timer > 0.4 && buddy.timer - dt <= 0.4) this.buildTinySnowman(buddy)
+        if (buddy.timer <= 0) { buddy.action = 'stroll'; buddy.timer = rnd(3.0, 5.5) }
+      } else {
         buddy.bodyY = Math.abs(Math.sin(time * 7.5)) * 3.0
         if (buddy.timer <= 0) buddy.action = 'stroll'
       } else {

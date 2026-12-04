@@ -22,7 +22,10 @@ const gifts = new GiftScene(window.innerWidth, window.innerHeight)
 const effects = new ParticleScene(window.innerWidth, window.innerHeight)
 const player = new HolidayPlayer()
 
-buddies.onTossBall = (ball) => balls.spawnCannonBall(ball.x, ball.y, ball.vx, ball.vy, ball.shooter)
+buddies.onTossBall = (ball) => {
+  if (ball.snowmanPart) balls.addStackedPart(ball)
+  else balls.spawnCannonBall(ball.x, ball.y, ball.vx, ball.vy, ball.shooter)
+}
 buddies.onGiftReached = (gift, buddy) => {
   const nearTree = trees.trees.find((tree) => Math.abs(tree.x - buddy.x) < 420 && Math.abs(tree.y - buddy.y) < 80 && tree.gifts.length < 9)
   if (nearTree && Math.random() < 0.8) gifts.flyToTree(gift, nearTree)
@@ -108,9 +111,8 @@ function bindMusic() {
   $('#play-track').addEventListener('click', () => player.togglePlay())
   $('#shuffle-track').addEventListener('click', () => { player.isShuffle = !player.isShuffle; renderTrackList() })
   $('#local-music').addEventListener('change', (event) => {
-    [...event.target.files].forEach((file) => {
-      player.tracks.push({ title: file.name.replace(/\.[^.]+$/, ''), subtitle: '本地导入', url: URL.createObjectURL(file), isBuiltIn: false })
-    })
+    player.addLocalFiles([...event.target.files])
+    event.target.value = ''
     renderTrackList()
   })
   renderTrackList()
@@ -170,7 +172,7 @@ function runAction(action) {
     case 'snow-burst': if (!Cfg.snowOnDock) return; for (let i = 0; i < 120; i += 1) field.flakes.push(field.createFlake(false)); break
     case 'sweep-now': plows.start(); break
     case 'build-snowman': balls.spawnAt(window.innerWidth * 0.35, 60); balls.spawnAt(window.innerWidth * 0.5, 40); balls.spawnAt(window.innerWidth * 0.65, 60); break
-    case 'summon-santa': reindeer.start(); if (Cfg.jingle) { playSantaArrival(); playJingle() } break
+    case 'summon-santa': reindeer.start(); if (Cfg.jingle) { void playSantaArrival(); void playJingle() } break
     case 'fly-reindeer': reindeer.start(); break
     case 'add-tree': trees.addTree(); break
     case 'clear-trees': trees.clear(); break
@@ -225,7 +227,17 @@ window.addEventListener('pointerup', (event) => {
   buddies.pointerUp(x, y, time, effects)
   trees.pointerUp(x, y, time)
   balls.pointerUp()
+  syncSceneHitTest(x, y)
 })
+
+window.addEventListener('pointermove', (event) => {
+  if (event.pointerType === 'touch') return
+  const rect = canvas.getBoundingClientRect()
+  syncSceneHitTest(event.clientX - rect.left, event.clientY - rect.top)
+})
+
+panel.addEventListener('pointerdown', (event) => event.stopPropagation())
+showPanel.addEventListener('pointerdown', (event) => event.stopPropagation())
 
 function updateIdleLabel() {
   const label = Cfg.screensaverIdleSeconds <= 0 ? '⏱ 关' : Cfg.screensaverIdleSeconds < 60 ? `⏱ ${Cfg.screensaverIdleSeconds}秒` : `⏱ ${Cfg.screensaverIdleSeconds / 60}分`
@@ -241,13 +253,58 @@ $('#idle-cycle').addEventListener('click', () => {
   updateIdleLabel()
 })
 
-$('#hide-panel').addEventListener('click', () => { panel.classList.add('hidden'); showPanel.classList.remove('hidden') })
-showPanel.addEventListener('click', () => { panel.classList.remove('hidden'); showPanel.classList.add('hidden') })
+$('#hide-panel').addEventListener('click', () => { panel.classList.add('hidden'); showPanel.classList.remove('hidden'); syncHitTest() })
+showPanel.addEventListener('click', () => { panel.classList.remove('hidden'); showPanel.classList.add('hidden'); syncHitTest() })
+
+const hitTest = {
+  tauri: false,
+  set: null,
+  current: false,
+}
+
+async function setupHitTest() {
+  try {
+    const tauri = await import('@tauri-apps/api/tauri')
+    hitTest.tauri = true
+    hitTest.set = (hits) => tauri.invoke('set_overlay_hit_test', { hits })
+    syncHitTest()
+  } catch { hitTest.tauri = false }
+}
+
+function pointOverPanel(x, y) {
+  if (panel.classList.contains('hidden')) return false
+  const rect = panel.getBoundingClientRect()
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+}
+
+function hitSceneObject(x, y) {
+  if (buddies.buddies.some((b) => Math.hypot(b.x - x, b.y - y) < 30)) return true
+  if (trees.trees.some((tree) => Math.abs(x - tree.x) <= 28 * tree.scale && y >= tree.y - 76 * tree.scale && y <= tree.y + 8)) return true
+  if (gifts.gifts.some((g) => Math.hypot(g.x - x, g.y - y) <= 22)) return true
+  if (balls.balls.some((ball) => Math.hypot(ball.x - x, ball.y - y) < ball.r + 8)) return true
+  return false
+}
+
+function syncSceneHitTest(x, y) {
+  if (!hitTest.tauri) return
+  const panelOpen = !panel.classList.contains('hidden')
+  const showOpen = !showPanel.classList.contains('hidden')
+  const overPanel = panelOpen && pointOverPanel(x, y)
+  const shouldCapture = panelOpen || showOpen || (!overPanel && hitSceneObject(x, y))
+  if (shouldCapture === hitTest.current) return
+  hitTest.current = shouldCapture
+  void hitTest.set?.(shouldCapture)
+}
+
+function syncHitTest() {
+  syncSceneHitTest(0, -1)
+}
 
 try {
   const { listen } = await import('@tauri-apps/api/event')
   await listen('toggle-pause', () => field.togglePause())
 } catch { /* browser preview */ }
+await setupHitTest()
 
 bindSliders()
 bindMusic()
@@ -260,7 +317,7 @@ updateIdleLabel()
 function render(delta, time) {
   const ctx = canvas.getContext('2d')
   ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
-  garlands.draw(ctx, time)
+  garlands.draw(ctx, time, player.isPlaying)
   trees.draw(ctx, time)
   buddies.update(delta, time, effects, { gifts: gifts.gifts, trees: trees.trees, balls: balls.balls, snowmen: balls.snowmen })
   buddies.draw(ctx)
@@ -278,6 +335,7 @@ function render(delta, time) {
   trees.update(delta, time)
   gifts.update(delta, trees, buddies)
   gifts.draw(ctx)
+  effects.meteor(delta, Cfg.saveBattery)
   effects.update(delta)
   effects.draw(ctx)
 }
