@@ -43,6 +43,15 @@ async function openSettingsWindow() {
   }
 }
 
+function showPanelRect() {
+  return showPanel.getBoundingClientRect()
+}
+
+function pointOverShowPanel(x, y) {
+  const rect = showPanelRect()
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+}
+
 function resize() {
   field.resize()
   field.applyBatterySaver()
@@ -88,7 +97,7 @@ window.addEventListener('pointerup', (event) => {
   balls.pointerUp()
 })
 
-const hitTest = { tauri: false, set: null, current: false, settingsVisible: async () => false }
+const hitTest = { tauri: false, set: null, current: false, settingsOpen: false, settingsVisible: async () => false }
 
 async function setupHitTest() {
   try {
@@ -113,15 +122,25 @@ async function syncSceneHitTest(x, y) {
   if (!hitTest.tauri) return
   const showOpen = !showPanel.classList.contains('hidden')
   const settingsOpen = await hitTest.settingsVisible()
-  const shouldCapture = showOpen || settingsOpen || hitSceneObject(x, y)
+  const overShowPanel = showOpen && pointOverShowPanel(x, y)
+  const shouldCapture = overShowPanel || hitSceneObject(x, y)
+  hitTest.settingsOpen = settingsOpen
   if (shouldCapture === hitTest.current) return
   hitTest.current = shouldCapture
   void hitTest.set?.(shouldCapture)
 }
 
-function syncHitTest() {
-  syncSceneHitTest(0, -1)
+function syncHitTest(x = 0, y = -1) {
+  syncSceneHitTest(x, y)
 }
+
+window.addEventListener('pointermove', (event) => {
+  syncHitTest(event.clientX, event.clientY)
+})
+
+window.addEventListener('pointerdown', (event) => {
+  syncHitTest(event.clientX, event.clientY)
+})
 
 function handleSceneAction(action) {
   switch (action) {

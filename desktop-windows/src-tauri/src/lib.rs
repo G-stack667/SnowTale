@@ -61,9 +61,27 @@ fn toggle_settings_window(app: tauri::AppHandle, visible: bool) -> tauri::Result
     let Some(window) = app.get_webview_window(SETTINGS_LABEL) else {
         return Ok(false);
     };
+    #[cfg(target_os = "windows")]
+    {
+        use windows::Win32::UI::WindowsAndMessaging::{
+            GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_TRANSPARENT,
+        };
+
+        let hwnd = window.hwnd()?;
+        let transparent = WS_EX_TRANSPARENT.0 as isize;
+        let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
+        let new_style = if visible {
+            ex_style & !transparent
+        } else {
+            ex_style | transparent
+        };
+        unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new_style) };
+    }
+
     if visible {
         let _ = window.show();
         let _ = window.set_ignore_cursor_events(false);
+        let _ = window.set_always_on_top(true);
         let _ = window.set_focus();
     } else {
         let _ = window.set_ignore_cursor_events(true);
@@ -122,6 +140,18 @@ pub fn run() {
                 let _ = window.set_skip_taskbar(true);
                 let _ = window.set_decorations(false);
                 let _ = window.set_always_on_top(true);
+                #[cfg(target_os = "windows")]
+                {
+                    use windows::Win32::UI::WindowsAndMessaging::{
+                        GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_TRANSPARENT,
+                    };
+
+                    if let Ok(hwnd) = window.hwnd() {
+                        let transparent = WS_EX_TRANSPARENT.0 as isize;
+                        let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
+                        unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex_style | transparent) };
+                    }
+                }
                 let _ = window.hide();
             }
 
