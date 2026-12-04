@@ -111,12 +111,21 @@ export class ReindeerScene {
     if (time - this.lastFlight > Cfg.reindeerInterval) this.start()
   }
 
-  start() { this.active = true; this.x = -160; this.y = 70 + Math.random() * 70 }
+  start() { this.active = true; this.x = -160; this.y = 70 + Math.random() * 70; this.dropped = false }
 
   update(delta) {
     if (!this.active) return
     this.x += this.width / Cfg.reindeerFlightDuration / 1000 * delta
     if (this.x > this.width + 160) { this.active = false; this.lastFlight = performance.now() / 1000 }
+  }
+
+  maybeDropGifts(dt, giftScene) {
+    if (!this.active || !Cfg.santaWithReindeer || this.x < 10 || this.x > this.width - 10) return
+    this.dropAcc = (this.dropAcc || 0) + dt
+    if (this.dropAcc >= 0.28) {
+      this.dropAcc = 0
+      giftScene.dropBatch(this.x, this.y, 1, 0)
+    }
   }
 
   draw(ctx) {
@@ -141,6 +150,9 @@ export class TreeScene {
     this.width = width
     this.height = height
     this.trees = []
+    this.dragged = null
+    this.dragOffset = { x: 0, y: 0 }
+    this.tapCombo = new Map()
     this.sync()
   }
 
@@ -149,16 +161,73 @@ export class TreeScene {
   sync() {
     if (!Cfg.christmasTreesEnabled) { this.trees = []; return }
     const count = Cfg.christmasTreePlacement === 1 ? 2 : Cfg.christmasTreePlacement === 2 ? 4 : 2
-    while (this.trees.length < count) this.trees.push({ x: 0, y: this.height - 18, scale: 0.85 + Math.random() * 0.25, phase: Math.random() * Math.PI * 2 })
+    while (this.trees.length < count) this.trees.push({ x: 0, y: this.height - 18, scale: 0.85 + Math.random() * 0.25, baseScale: 0.9, phase: Math.random() * Math.PI * 2, gifts: [], tapTime: -99, shake: 0 })
     this.trees.length = count
     this.trees.forEach((tree, i) => { tree.x = this.width * ((i + 1) / (count + 1)) })
   }
 
   addTree() {
-    this.trees.push({ x: Math.random() * this.width, y: this.height - 18, scale: 0.9, phase: Math.random() * Math.PI * 2 })
+    this.trees.push({ x: Math.random() * this.width, y: this.height - 18, scale: 0.9, baseScale: 0.9, phase: Math.random() * Math.PI * 2, gifts: [], tapTime: -99, shake: 0 })
   }
 
   clear() { this.trees = [] }
+
+  pointerDown(x, y) {
+    const hit = [...this.trees].reverse().find((tree) => Math.abs(x - tree.x) <= 28 * tree.scale && y >= tree.y - 76 * tree.scale && y <= tree.y + 8)
+    if (!hit) return false
+    this.dragged = hit
+    this.dragOffset = { x: hit.x - x, y: hit.y - y }
+    return true
+  }
+
+  pointerMove(x, y) {
+    if (!this.dragged) return
+    this.dragged.x = Math.max(36, Math.min(this.width - 36, x + this.dragOffset.x))
+    this.dragged.y = Math.max(80, Math.min(this.height - 18, y + this.dragOffset.y))
+  }
+
+  pointerUp(x, y, time) {
+    const tree = this.dragged
+    this.dragged = null
+    if (!tree) return false
+    if (Math.hypot(x - tree.x, y - tree.y) < 8 || x == null) this.triggerTap(tree, time)
+    return true
+  }
+
+  triggerTap(tree, time) {
+    tree.shake = 0.45
+    const combo = time - tree.tapTime < 2.4 ? (this.tapCombo.get(tree) || 1) + 1 : 1
+    this.tapCombo.set(tree, combo)
+    tree.tapTime = time
+    if (combo >= 3) {
+      this.tapCombo.set(tree, 0)
+      tree.magicRing = 0.85
+    }
+  }
+
+  acceptGift(style) {
+    const targets = this.trees.filter((tree) => tree.gifts.length < 9)
+    if (!targets.length) return false
+    const tree = targets[Math.floor(Math.random() * targets.length)]
+    const slots = [[-14,20],[13,23],[0,28],[-11,36],[11,40],[-6,48],[7,52],[-3,58],[4,63]]
+    const slot = slots[tree.gifts.length % slots.length]
+    tree.gifts.push({ x: slot[0], y: slot[1], style })
+    tree.scale = Math.min(tree.baseScale * 2.26, tree.baseScale * (1 + tree.gifts.length * 0.14))
+    this.triggerTap(tree, performance.now() / 1000)
+    if (tree.gifts.length >= 9) {
+      tree.gifts = []
+      tree.scale = tree.baseScale
+    }
+    return true
+  }
+
+  update(delta, time) {
+    for (const tree of this.trees) {
+      tree.shake = Math.max(0, tree.shake - delta / 1000)
+      tree.magicRing = Math.max(0, (tree.magicRing || 0) - delta / 1000)
+      tree.targetY = this.height - 18
+    }
+  }
 
   draw(ctx, time) {
     for (const tree of this.trees) drawTree(ctx, tree, time)
@@ -167,7 +236,8 @@ export class TreeScene {
 
 function drawTree(ctx, tree, time) {
   const s = tree.scale
-  ctx.save(); ctx.translate(tree.x, tree.y); ctx.scale(s, s)
+  const wobble = tree.shake > 0 ? Math.sin(tree.shake * 42) * 0.11 * (tree.shake / 0.45) : 0
+  ctx.save(); ctx.translate(tree.x, tree.y); ctx.rotate(wobble); ctx.scale(s, s)
   ctx.fillStyle = '#7a4a24'; ctx.fillRect(-5, -18, 10, 18)
   ctx.fillStyle = '#1e7341'
   for (let i = 0; i < 3; i += 1) {
@@ -184,6 +254,19 @@ function drawTree(ctx, tree, time) {
     ctx.fillStyle = palette[i % palette.length]
     ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill()
   }
+  for (const gift of tree.gifts || []) drawGiftOnTree(ctx, gift)
   ctx.globalAlpha = 1
   ctx.restore()
+  if (tree.magicRing > 0) {
+    const t = 1 - tree.magicRing / 0.85
+    ctx.save(); ctx.globalAlpha = 1 - t; ctx.strokeStyle = 'rgba(92,239,200,0.88)'; ctx.lineWidth = 3
+    ctx.beginPath(); ctx.arc(tree.x, tree.y - 46 * s, 16 + t * 72, 0, Math.PI * 2); ctx.stroke(); ctx.restore()
+  }
+}
+
+function drawGiftOnTree(ctx, gift) {
+  const styles = [['#d92638', '#ffc747'], ['#2f9e57', '#fff3e6'], ['#4269d8', '#ffc747'], ['#e07ab2', '#fff3e6']]
+  const [box, ribbon] = styles[gift.style % styles.length]
+  ctx.fillStyle = box; ctx.fillRect(gift.x - 5, gift.y - 4, 10, 8)
+  ctx.fillStyle = ribbon; ctx.fillRect(gift.x - 1, gift.y - 4, 2, 8); ctx.fillRect(gift.x - 5, gift.y - 1, 10, 2)
 }

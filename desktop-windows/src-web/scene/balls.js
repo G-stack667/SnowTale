@@ -12,16 +12,22 @@ export class SnowballScene {
 
   resize(width, height) { this.width = width; this.height = height }
 
-  spawnAt(x, y) {
+  spawnAt(x, y, velocity = null, r = null) {
     if (!Cfg.snowballsEnabled) return
     if (this.balls.length >= Cfg.maxBalls) this.balls.shift()
     this.balls.push({
       x, y,
-      r: Cfg.ballStartRadius,
-      vx: 0, vy: 0,
+      r: r || Cfg.ballStartRadius,
+      vx: velocity?.vx || 0,
+      vy: velocity?.vy || 0,
       falling: true, dragging: false,
       specks: this.makeSpecks(),
+      shooter: velocity?.shooter || null,
     })
+  }
+
+  spawnCannonBall(x, y, vx, vy, shooter) {
+    this.spawnAt(x, y, { vx, vy, shooter }, 10.5)
   }
 
   makeSpecks() {

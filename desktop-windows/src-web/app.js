@@ -3,6 +3,8 @@ import { SnowField } from './snow/flakes.js'
 import { BuddyScene } from './scene/buddies.js'
 import { GarlandScene, PlowScene, ReindeerScene, TreeScene } from './scene/decorations.js'
 import { SnowballScene } from './scene/balls.js'
+import { GiftScene } from './scene/gifts.js'
+import { ParticleScene } from './scene/particles.js'
 import { HolidayPlayer, playJingle, playSantaArrival } from './audio/player.js'
 
 const canvas = document.querySelector('#snow-canvas')
@@ -16,7 +18,11 @@ const plows = new PlowScene(window.innerWidth, window.innerHeight)
 const reindeer = new ReindeerScene(window.innerWidth)
 const trees = new TreeScene(window.innerWidth, window.innerHeight)
 const balls = new SnowballScene(window.innerWidth, window.innerHeight)
+const gifts = new GiftScene(window.innerWidth, window.innerHeight)
+const effects = new ParticleScene(window.innerWidth, window.innerHeight)
 const player = new HolidayPlayer()
+
+buddies.onTossBall = (ball) => balls.spawnCannonBall(ball.x, ball.y, ball.vx, ball.vy, ball.shooter)
 
 const bindings = [
   'snowOnWindows', 'snowOnDock', 'autoClear', 'snowballsEnabled', 'santaWithReindeer',
@@ -172,6 +178,8 @@ function resize() {
   reindeer.resize(window.innerWidth)
   trees.resize(window.innerWidth, window.innerHeight)
   balls.resize(window.innerWidth, window.innerHeight)
+  gifts.resize(window.innerWidth, window.innerHeight)
+  effects.resize(window.innerWidth, window.innerHeight)
 }
 
 window.addEventListener('resize', resize)
@@ -183,7 +191,10 @@ function pointerPosition(event) {
 
 canvas.addEventListener('pointerdown', (event) => {
   const { x, y } = pointerPosition(event)
+  const time = performance.now() / 1000
   if (buddies.pointerDown(x, y)) return
+  if (trees.pointerDown(x, y)) return
+  if (gifts.pointerDown(x, y)) return
   if (balls.pointerDown(x, y)) return
   balls.spawnAt(x, y)
 })
@@ -191,10 +202,17 @@ canvas.addEventListener('pointerdown', (event) => {
 canvas.addEventListener('pointermove', (event) => {
   const { x, y } = pointerPosition(event)
   buddies.pointerMove(x, y)
+  trees.pointerMove(x, y)
   balls.pointerMove(x, y)
 })
 
-window.addEventListener('pointerup', () => { buddies.pointerUp(); balls.pointerUp() })
+window.addEventListener('pointerup', (event) => {
+  const { x, y } = pointerPosition(event)
+  const time = performance.now() / 1000
+  buddies.pointerUp(x, y, time, effects)
+  trees.pointerUp(x, y, time)
+  balls.pointerUp()
+})
 
 function updateIdleLabel() {
   const label = Cfg.screensaverIdleSeconds <= 0 ? '⏱ 关' : Cfg.screensaverIdleSeconds < 60 ? `⏱ ${Cfg.screensaverIdleSeconds}秒` : `⏱ ${Cfg.screensaverIdleSeconds / 60}分`
@@ -230,7 +248,7 @@ function render(delta, time) {
   ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
   garlands.draw(ctx, time)
   trees.draw(ctx, time)
-  buddies.update(delta, time)
+  buddies.update(delta, time, effects)
   buddies.draw(ctx)
   balls.update(delta)
   balls.draw(ctx)
@@ -239,7 +257,13 @@ function render(delta, time) {
   plows.draw(ctx)
   reindeer.maybeFly(time)
   reindeer.update(delta)
+  reindeer.maybeDropGifts(delta / 1000, gifts)
   reindeer.draw(ctx)
+  trees.update(delta, time)
+  gifts.update(delta, trees)
+  gifts.draw(ctx)
+  effects.update(delta)
+  effects.draw(ctx)
 }
 
 function frame(previous = performance.now()) {

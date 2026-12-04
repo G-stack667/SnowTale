@@ -1,0 +1,172 @@
+import { Cfg } from './config.js'
+
+const rnd = (a, b) => a + Math.random() * (b - a)
+const GROUND_PADDING = 56
+const giftStyles = [
+  { box: '#d92638', ribbon: '#ffc747' },
+  { box: '#2f9e57', ribbon: '#fff3e6' },
+  { box: '#4269d8', ribbon: '#ffc747' },
+  { box: '#e07ab2', ribbon: '#fff3e6' },
+]
+
+export class GiftScene {
+  constructor(width, height) {
+    this.width = width
+    this.height = height
+    this.gifts = []
+    this.prizes = []
+  }
+
+  resize(width, height) { this.width = width; this.height = height }
+
+  dropBatch(x, y, dir = 1, waveId = 0) {
+    if (!Cfg.christmasTreesEnabled && this.gifts.length >= 72) return
+    const batch = 2 + Math.floor(Math.random() * 2)
+    for (let i = 0; i < batch; i += 1) {
+      this.gifts.push({
+        x: x - dir * rnd(32, 58) + rnd(-12, 12),
+        y: y - rnd(4, 14),
+        vx: dir * rnd(-55, 75) + rnd(-45, 45),
+        vy: rnd(20, 95),
+        rot: rnd(-0.3, 0.3),
+        rotVel: rnd(-3.4, 3.4),
+        style: Math.floor(Math.random() * 4),
+        waveId,
+        resting: false,
+        bounced: false,
+        restAge: 0,
+        life: 36,
+      })
+    }
+  }
+
+  pointerDown(x, y) {
+    const hit = [...this.gifts].reverse().find((g) => Math.hypot(g.x - x, g.y - y) <= 22)
+    if (!hit) return false
+    this.unwrap(hit)
+    return true
+  }
+
+  unwrap(gift) {
+    this.gifts = this.gifts.filter((g) => g !== gift)
+    this.prizes.push({
+      x: gift.x,
+      y: gift.y + 10,
+      vy: 72,
+      age: 0,
+      life: 1.55,
+      kind: Math.floor(Math.random() * 4),
+      wiggle: Math.random() * Math.PI * 2,
+    })
+  }
+
+  update(delta, treeScene) {
+    const dt = Math.min(50, delta) / 1000
+    const ground = this.height - GROUND_PADDING
+    for (const g of this.gifts) {
+      if (!g.resting) {
+        g.vy -= Cfg.gravity * 0.34 * dt
+        g.vx += Cfg.windBias * 28 * dt
+        g.x += g.vx * dt
+        g.y += g.vy * dt
+        g.rot += g.rotVel * dt
+        if (g.y >= ground) {
+          g.y = ground
+          if (treeScene && treeScene.acceptGift(g.style)) continue
+          if (!g.bounced && Math.abs(g.vy) > 95) {
+            g.bounced = true
+            g.vy = Math.abs(g.vy) * 0.28
+            g.vx *= 0.45
+            g.rotVel *= 0.25
+          } else {
+            g.resting = true
+            g.vx = 0; g.vy = 0; g.rotVel = 0
+            g.rot = 0
+          }
+        }
+      } else {
+        g.restAge += dt
+      }
+    }
+    this.gifts = this.gifts.filter((g) => g.restAge < g.life && g.x > -60 && g.x < this.width + 60 && g.y > -45)
+
+    for (const p of this.prizes) {
+      p.age += dt
+      p.y -= p.vy * dt
+      p.vy *= 0.94
+      p.wiggle += dt * 9
+    }
+    this.prizes = this.prizes.filter((p) => p.age < p.life)
+  }
+
+  draw(ctx) {
+    for (const g of this.gifts) drawGift(ctx, g.x, g.y, g.rot, g.style, 1)
+    for (const p of this.prizes) {
+      const t = p.age / p.life
+      const scale = Math.min(1.15, 0.2 + p.age * 1.5)
+      ctx.save()
+      ctx.translate(p.x, p.y)
+      ctx.rotate(Math.sin(p.wiggle) * 0.16)
+      ctx.globalAlpha = Math.max(0, 1 - t)
+      ctx.scale(scale, scale)
+      drawPrize(ctx, p.kind)
+      ctx.restore()
+    }
+  }
+}
+
+export function drawGift(ctx, x, y, rot, styleIndex, scale = 1) {
+  const style = giftStyles[styleIndex % giftStyles.length]
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(rot)
+  ctx.scale(scale, scale)
+  ctx.fillStyle = style.box
+  ctx.fillRect(-12, -10, 24, 20)
+  ctx.fillStyle = style.ribbon
+  ctx.fillRect(-2.5, -10, 5, 20)
+  ctx.fillRect(-12, -2.5, 24, 5)
+  ctx.beginPath(); ctx.arc(-4, -13, 3.2, 0, Math.PI * 2); ctx.arc(4, -13, 3.2, 0, Math.PI * 2); ctx.fill()
+  ctx.restore()
+}
+
+function drawPrize(ctx, kind) {
+  ctx.fillStyle = 'rgba(255,224,107,0.34)'
+  ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill()
+  if (kind === 0) drawBearPrize(ctx)
+  else if (kind === 1) drawCanePrize(ctx)
+  else if (kind === 2) drawStarPrize(ctx)
+  else drawBellPrize(ctx)
+}
+
+function drawBearPrize(ctx) {
+  ctx.fillStyle = '#9e653a'
+  ctx.beginPath(); ctx.arc(0, 1, 5.8, 0, Math.PI * 2); ctx.arc(-4.6, 6.2, 2.3, 0, Math.PI * 2); ctx.arc(4.6, 6.2, 2.3, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#f0d1ac'; ctx.beginPath(); ctx.ellipse(0, -0.4, 2.7, 2.1, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#20242e'; ctx.beginPath(); ctx.arc(-2, 2.4, 1, 0, Math.PI * 2); ctx.arc(2, 2.4, 1, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#e0313f'; ctx.beginPath(); ctx.ellipse(0, -5.2, 3.5, 1.6, 0, 0, Math.PI * 2); ctx.fill()
+}
+
+function drawCanePrize(ctx) {
+  ctx.strokeStyle = '#fff3e6'; ctx.lineWidth = 3.4; ctx.lineCap = 'round'
+  ctx.beginPath(); ctx.moveTo(-1, -7); ctx.lineTo(-1, 4); ctx.arc(2.2, 4, 3.2, Math.PI, 0, true); ctx.stroke()
+  ctx.strokeStyle = '#e0313f'; ctx.lineWidth = 3.4
+  for (const yy of [-4, 0, 4]) { ctx.beginPath(); ctx.moveTo(-3, yy); ctx.lineTo(1, yy - 0.4); ctx.stroke() }
+}
+
+function drawStarPrize(ctx) {
+  ctx.fillStyle = '#ffcc3d'
+  ctx.beginPath()
+  for (let i = 0; i < 10; i += 1) {
+    const a = (i * Math.PI) / 5 - Math.PI / 2
+    const r = i % 2 === 0 ? 8.2 : 3.6
+    i === 0 ? ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r)
+  }
+  ctx.closePath(); ctx.fill()
+}
+
+function drawBellPrize(ctx) {
+  ctx.fillStyle = '#ffcc3d'
+  ctx.beginPath(); ctx.moveTo(-6, -4); ctx.quadraticCurveTo(-5, 5, 0, 6); ctx.quadraticCurveTo(5, 5, 6, -4); ctx.closePath(); ctx.fill()
+  ctx.fillStyle = '#e0313f'; ctx.beginPath(); ctx.arc(0, -5.2, 2, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 6.2, 3.5, 1.5, 0, 0, Math.PI * 2); ctx.fill()
+}
