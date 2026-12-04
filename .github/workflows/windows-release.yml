@@ -1,0 +1,73 @@
+name: Build Windows Release
+
+on:
+  push:
+    tags:
+      - "windows-v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag, e.g. windows-v0.1.0"
+        required: false
+        default: "windows-v0.1.0"
+
+permissions:
+  contents: write
+
+env:
+  TAURI_DIR: desktop-windows
+  NODE_VERSION: "22"
+  RUST_VERSION: "stable"
+
+jobs:
+  build-windows:
+    name: Build Windows x64 installer
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: ${{ env.TAURI_DIR }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: ${{ env.TAURI_DIR }}/package-lock.json
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install Microsoft C++ build tools
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install frontend dependencies
+        run: npm ci || npm install
+
+      - name: Build Tauri Windows bundles
+        run: npm run build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ""
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: snowtale-windows-x64
+          path: ${{ env.TAURI_DIR }}/src-tauri/target/release/bundle/**/*
+          if-no-files-found: error
+
+      - name: Publish release assets
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ${{ env.TAURI_DIR }}/src-tauri/target/release/bundle/nsis/*.exe
+            ${{ env.TAURI_DIR }}/src-tauri/target/release/bundle/msi/*.msi
+          fail_on_unmatched_files: false

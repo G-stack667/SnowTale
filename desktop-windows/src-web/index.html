@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SnowTale Windows</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <canvas id="snow-canvas" aria-hidden="true"></canvas>
+
+    <section id="settings-panel" class="panel" aria-label="SnowTale 设置面板">
+      <div class="panel-title">❄︎ SnowTale Windows</div>
+
+      <label class="row">
+        <span>雪花数量</span>
+        <input id="flake-count" type="range" min="40" max="950" value="260" />
+        <strong id="flake-count-value">260</strong>
+      </label>
+
+      <label class="row">
+        <span>雪花大小</span>
+        <input id="flake-size" type="range" min="1" max="6" step="0.1" value="2.4" />
+        <strong id="flake-size-value">2.4</strong>
+      </label>
+
+      <label class="row">
+        <span>左右风向</span>
+        <input id="wind" type="range" min="-100" max="100" value="0" />
+        <strong id="wind-value">0</strong>
+      </label>
+
+      <div class="panel-actions">
+        <button id="pause-btn" type="button">暂停下雪</button>
+        <button id="hide-panel" type="button">收起面板</button>
+      </div>
+
+      <p class="hint">托盘图标可暂停/继续或退出；已迁移伙伴、彩灯、雪球、铲雪车与驯鹿的 Web 场景。</p>
+    </section>
+
+    <button id="show-panel" type="button" class="show-panel" title="打开 SnowTale 设置">❄︎</button>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
