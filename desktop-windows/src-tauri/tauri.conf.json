@@ -26,6 +26,24 @@
         "resizable": false,
         "shadow": false,
         "focus": false
+      },
+      {
+        "label": "snowtale-settings",
+        "title": "SnowTale 设置",
+        "width": 600,
+        "height": 720,
+        "x": 640,
+        "y": 24,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "visible": false,
+        "acceptFirstMouse": true,
+        "url": "settings.html"
       }
     ],
     "trayIcon": {

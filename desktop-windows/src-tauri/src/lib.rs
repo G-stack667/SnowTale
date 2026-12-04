@@ -5,6 +5,7 @@ use tauri::{
 };
 
 const OVERLAY_LABEL: &str = "snowtale-overlay";
+const SETTINGS_LABEL: &str = "snowtale-settings";
 
 fn overlay_window(app: &tauri::App) -> Option<WebviewWindow> {
     app.get_webview_window(OVERLAY_LABEL)
@@ -55,6 +56,30 @@ fn quit_app(app: tauri::AppHandle) {
     app.exit(0);
 }
 
+#[tauri::command]
+fn toggle_settings_window(app: tauri::AppHandle, visible: bool) -> tauri::Result<bool> {
+    let Some(window) = app.get_webview_window(SETTINGS_LABEL) else {
+        return Ok(false);
+    };
+    if visible {
+        let _ = window.show();
+        let _ = window.set_ignore_cursor_events(false);
+        let _ = window.set_focus();
+    } else {
+        let _ = window.set_ignore_cursor_events(true);
+        let _ = window.hide();
+    }
+    Ok(visible)
+}
+
+#[tauri::command]
+fn settings_window_visible(app: tauri::AppHandle) -> tauri::Result<bool> {
+    let Some(window) = app.get_webview_window(SETTINGS_LABEL) else {
+        return Ok(false);
+    };
+    Ok(window.is_visible().unwrap_or(false))
+}
+
 #[cfg(windows)]
 #[tauri::command]
 fn set_overlay_hit_test(window: tauri::WebviewWindow, hits: bool) -> tauri::Result<()> {
@@ -93,6 +118,12 @@ pub fn run() {
                     let _ = window.set_position(tauri::PhysicalPosition::new(0, 0));
                 }
             }
+            if let Some(window) = app.get_webview_window(SETTINGS_LABEL) {
+                let _ = window.set_skip_taskbar(true);
+                let _ = window.set_decorations(false);
+                let _ = window.set_always_on_top(true);
+                let _ = window.hide();
+            }
 
             let pause = MenuItem::with_id(app, "pause", "暂停 / 继续", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "退出 SnowTale", true, None::<&str>)?;
@@ -126,7 +157,7 @@ pub fn run() {
             "quit" => app.exit(0),
             _ => {}
         })
-        .invoke_handler(tauri::generate_handler![toggle_pause, quit_app, set_overlay_hit_test])
+        .invoke_handler(tauri::generate_handler![toggle_pause, quit_app, set_overlay_hit_test, toggle_settings_window, settings_window_visible])
         .run(tauri::generate_context!())
         .expect("error while running SnowTale Windows app");
 }

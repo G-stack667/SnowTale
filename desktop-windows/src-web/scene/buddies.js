@@ -408,9 +408,6 @@ export class BuddyScene {
       } else {
         buddy.bodyY = Math.abs(Math.sin(time * 7.5)) * 3.0
         if (buddy.timer <= 0) buddy.action = 'stroll'
-      } else {
-        buddy.bodyY = Math.abs(Math.sin(time * 12)) * 2.5
-        if (buddy.timer <= 0) buddy.action = 'stroll'
       }
     }
   }

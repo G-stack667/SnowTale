@@ -110,6 +110,21 @@ export class HolidayPlayer {
     } catch { /* browser preview */ }
   }
 
+  restoreLocalTracks() {
+    try {
+      const raw = localStorage.getItem('snowtale_local_music')
+      if (!raw) return
+      const local = JSON.parse(raw)
+      const existing = new Set(this.tracks.map((track) => track.title))
+      for (const track of local) {
+        if (track?.title && !existing.has(track.title)) {
+          existing.add(track.title)
+          this.tracks.push({ title: track.title, subtitle: track.subtitle || '本地音乐', url: '', isBuiltIn: false })
+        }
+      }
+    } catch { /* browser preview */ }
+  }
+
   emit() {
     this.onStateChange?.()
   }

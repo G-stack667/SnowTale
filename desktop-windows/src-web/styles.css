@@ -44,7 +44,7 @@ html, body {
 .panel {
   position: fixed;
   top: 16px;
-  right: 16px;
+  left: 16px;
   width: 560px;
   max-height: calc(100vh - 32px);
   overflow-y: auto;
@@ -58,6 +58,11 @@ html, body {
 }
 
 .panel.hidden { display: none; }
+.panel-window {
+  inset: 16px auto auto 16px;
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+}
 .panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .panel-title { font-size: 19px; font-weight: 800; letter-spacing: 0.02em; }
 .panel-subtitle { margin-top: 2px; color: var(--sub); font-size: 12px; }

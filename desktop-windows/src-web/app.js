@@ -5,10 +5,9 @@ import { GarlandScene, PlowScene, ReindeerScene, TreeScene } from './scene/decor
 import { SnowballScene } from './scene/balls.js'
 import { GiftScene } from './scene/gifts.js'
 import { ParticleScene } from './scene/particles.js'
-import { HolidayPlayer, playJingle, playSantaArrival } from './audio/player.js'
+import { playJingle, playSantaArrival } from './audio/player.js'
 
 const canvas = document.querySelector('#snow-canvas')
-const panel = document.querySelector('#settings-panel')
 const showPanel = document.querySelector('#show-panel')
 
 const field = new SnowField(canvas)
@@ -20,7 +19,6 @@ const trees = new TreeScene(window.innerWidth, window.innerHeight)
 const balls = new SnowballScene(window.innerWidth, window.innerHeight)
 const gifts = new GiftScene(window.innerWidth, window.innerHeight)
 const effects = new ParticleScene(window.innerWidth, window.innerHeight)
-const player = new HolidayPlayer()
 
 buddies.onTossBall = (ball) => {
   if (ball.snowmanPart) balls.addStackedPart(ball)
@@ -36,151 +34,12 @@ buddies.onGiftReached = (gift, buddy) => {
 }
 gifts.onGiftHang = (point) => effects.burst(point.x, point.y, { hearts: true })
 
-const bindings = [
-  'snowOnWindows', 'snowOnDock', 'autoClear', 'snowballsEnabled', 'santaWithReindeer',
-  'jingle', 'christmasTreesEnabled', 'dockBuddyEnabled', 'garlandsEnabled',
-  'showOverFullscreen', 'dockHoverDropSnow', 'saveBattery', 'plowLivePreview',
-]
-
-const $ = (selector) => document.querySelector(selector)
-const $$ = (selector) => [...document.querySelectorAll(selector)]
-
-function refreshBindings() {
-  $$('[data-bind]').forEach((el) => {
-    const key = el.dataset.bind
-    const active = Boolean(Cfg[key])
-    el.classList.toggle('active', active)
-    el.classList.toggle('on', active)
-    if (el.matches('.switch')) el.setAttribute('aria-pressed', String(active))
-  })
-}
-
-function toggleBinding(key) {
-  Cfg[key] = !Cfg[key]
-  if (key === 'dockBuddyEnabled') buddies.spawn()
-  if (key === 'christmasTreesEnabled') trees.sync()
-  if (key === 'garlandsEnabled') garlands.rebuild()
-  if (key === 'snowballsEnabled') { balls.balls = []; balls.snowmen = [] }
-  if (key === 'saveBattery') field.applyBatterySaver()
-  saveSettings()
-  refreshBindings()
-}
-
-function bindSliders() {
-  const sliders = [
-    ['flake-count', 'targetFlakes', 'flake-count-value', (v) => field.setSetting('count', v)],
-    ['flake-size', 'flakeSizeScale', 'flake-size-value', (v) => field.setSetting('size', v)],
-    ['wind', 'windBias', 'wind-value', (v) => field.setSetting('wind', v * 100)],
-    ['drift', 'driftDepth', 'drift-value', (v) => field.setSetting('drift', v)],
-    ['plow-speed', 'plowSpeedScale', 'plow-speed-value', (v) => { Cfg.plowSpeedScale = Number(v) }],
-    ['twinkle', 'garlandTwinkle', 'twinkle-value', (v) => { Cfg.garlandTwinkle = Number(v) }],
-    ['volume', null, null, (v) => player.setVolume(v)],
-  ]
-  for (const [id, key, label, apply] of sliders) {
-    const input = $(`#${id}`)
-    const valueLabel = $(`#${label}`)
-    if (!input) continue
-    const show = () => { if (valueLabel) valueLabel.textContent = input.value }
-    input.addEventListener('input', () => { show(); apply(input.value) })
-    show()
-  }
-}
-
-
-function renderTrackList() {
-  const list = $('#track-list')
-  list.innerHTML = ''
-  player.tracks.forEach((track, index) => {
-    const row = document.createElement('button')
-    row.type = 'button'
-    row.className = `track-row${index === player.currentIndex ? ' active' : ''}`
-    row.textContent = `${index + 1}. ${track.title}`
-    row.addEventListener('click', () => player.playTrack(index))
-    list.appendChild(row)
-  })
-  const current = player.currentTrack
-  $('#track-title').textContent = current.title
-  $('#track-sub').textContent = current.subtitle
-  $('#play-track').textContent = player.isPlaying ? '⏸' : '▶'
-}
-
-function bindMusic() {
-  player.onStateChange = renderTrackList
-  $('#prev-track').addEventListener('click', () => player.prevTrack())
-  $('#next-track').addEventListener('click', () => player.nextTrack())
-  $('#play-track').addEventListener('click', () => player.togglePlay())
-  $('#shuffle-track').addEventListener('click', () => { player.isShuffle = !player.isShuffle; renderTrackList() })
-  $('#local-music').addEventListener('change', (event) => {
-    player.addLocalFiles([...event.target.files])
-    event.target.value = ''
-    renderTrackList()
-  })
-  renderTrackList()
-}
-
-function optionPills(selector, values, selected, onPick) {
-  const root = $(selector)
-  root.innerHTML = ''
-  values.forEach((value, index) => {
-    const pill = document.createElement('button')
-    pill.type = 'button'
-    pill.className = `option-pill${index === selected ? ' active' : ''}`
-    pill.textContent = value
-    pill.addEventListener('click', () => onPick(index, pill))
-    root.appendChild(pill)
-  })
-}
-
-function renderOptions() {
-  optionPills('#reindeer-intervals', Cfg.reindeerOptions.map((m) => `${m}分`), Cfg.reindeerOptions.indexOf(Cfg.reindeerInterval / 60), (i) => { Cfg.reindeerInterval = Cfg.reindeerOptions[i] * 60; saveSettings(); renderOptions() })
-  optionPills('#tree-placement', ['Dock', '底部', '全部'], Cfg.christmasTreePlacement, (i) => { Cfg.christmasTreePlacement = i; trees.sync(); saveSettings(); renderOptions() })
-  optionPills('#sweep-intervals', Cfg.sweepOptions.map((m) => `${m}分`), Cfg.sweepOptions.indexOf(Cfg.sweepInterval / 60), (i) => { Cfg.sweepInterval = Cfg.sweepOptions[i] * 60; saveSettings(); renderOptions() })
-  optionPills('#plow-styles', Cfg.plowStyles.map((s) => s.label), Cfg.plowStyle, (i) => { Cfg.plowStyle = i; saveSettings(); renderOptions() })
-  optionPills('#garland-presets', ['经典', '暖光', '冰晶', '糖果'], Cfg.garlandPreset, (i) => { Cfg.garlandPreset = i; garlands.rebuild(); saveSettings(); renderOptions() })
-}
-
-function renderBuddyChips() {
-  const root = $('#buddy-chips')
-  root.innerHTML = ''
-  Cfg.buddies.forEach((meta, index) => {
-    const count = Cfg.buddyCounts[index] ?? 1
-    const chip = document.createElement('div')
-    chip.className = `buddy-chip${count ? ' active' : ''}`
-    chip.innerHTML = `<button type="button" data-dir="-1" aria-label="减少">−</button><span class="count">${meta.emoji} ${count}</span><button type="button" data-dir="1" aria-label="增加">+</button>`
-    chip.querySelector('[data-dir="-1"]').addEventListener('click', () => adjustBuddy(index, -1))
-    chip.querySelector('[data-dir="1"]').addEventListener('click', () => adjustBuddy(index, 1))
-    root.appendChild(chip)
-  })
-  $('#buddy-count').textContent = `🐾 圣诞伙伴团（${Cfg.buddyCounts.reduce((a, b) => a + b, 0)}位）`
-}
-
-function adjustBuddy(index, delta) {
-  Cfg.buddyCounts[index] = Math.max(0, Math.min(3, (Cfg.buddyCounts[index] ?? 1) + delta))
-  buddies.spawn()
-  renderBuddyChips()
-  saveSettings()
-}
-
-function bindActions() {
-  $$('[data-action]').forEach((el) => el.addEventListener('click', () => runAction(el.dataset.action)))
-  $$('[data-bind]').forEach((el) => el.addEventListener('click', () => toggleBinding(el.dataset.bind)))
-}
-
-function runAction(action) {
-  switch (action) {
-    case 'shake-windows': if (!Cfg.snowOnWindows) return; field.syncCount(); break
-    case 'snow-burst': if (!Cfg.snowOnDock) return; for (let i = 0; i < 120; i += 1) field.flakes.push(field.createFlake(false)); break
-    case 'sweep-now': plows.start(); break
-    case 'build-snowman': balls.spawnAt(window.innerWidth * 0.35, 60); balls.spawnAt(window.innerWidth * 0.5, 40); balls.spawnAt(window.innerWidth * 0.65, 60); break
-    case 'summon-santa': reindeer.start(); if (Cfg.jingle) { void playSantaArrival(); void playJingle() } break
-    case 'fly-reindeer': reindeer.start(); break
-    case 'add-tree': trees.addTree(); break
-    case 'clear-trees': trees.clear(); break
-    case 'toggle-login': alert('Windows 开机自启：打包后将通过 Tauri 启动项写入当前用户登录目录；当前预览版仅记录开关状态。'); break
-    case 'music-credits': alert('曲目：Kevin MacLeod · CC-BY 4.0，内置五首圣诞音乐。'); break
-    case 'import-music': $('#local-music').click(); break
-    case 'screensaver': alert('圣诞屏保预览：当前覆盖窗口已置顶显示；完整全屏屏保将在后续 Windows 会话层补齐。'); break
-    default: break
+async function openSettingsWindow() {
+  try {
+    const tauri = await import('@tauri-apps/api/tauri')
+    await tauri.invoke('toggle_settings_window', { visible: true })
+  } catch {
+    showPanel.classList.add('hidden')
   }
 }
 
@@ -227,54 +86,19 @@ window.addEventListener('pointerup', (event) => {
   buddies.pointerUp(x, y, time, effects)
   trees.pointerUp(x, y, time)
   balls.pointerUp()
-  syncSceneHitTest(x, y)
 })
 
-window.addEventListener('pointermove', (event) => {
-  if (event.pointerType === 'touch') return
-  const rect = canvas.getBoundingClientRect()
-  syncSceneHitTest(event.clientX - rect.left, event.clientY - rect.top)
-})
-
-panel.addEventListener('pointerdown', (event) => event.stopPropagation())
-showPanel.addEventListener('pointerdown', (event) => event.stopPropagation())
-
-function updateIdleLabel() {
-  const label = Cfg.screensaverIdleSeconds <= 0 ? '⏱ 关' : Cfg.screensaverIdleSeconds < 60 ? `⏱ ${Cfg.screensaverIdleSeconds}秒` : `⏱ ${Cfg.screensaverIdleSeconds / 60}分`
-  const idle = $('#idle-cycle')
-  idle.textContent = label
-  idle.classList.toggle('active', Cfg.screensaverIdleSeconds > 0)
-}
-
-$('#idle-cycle').addEventListener('click', () => {
-  const idx = Cfg.screensaverOptions.indexOf(Cfg.screensaverIdleSeconds)
-  Cfg.screensaverIdleSeconds = Cfg.screensaverOptions[(idx + 1) % Cfg.screensaverOptions.length]
-  saveSettings()
-  updateIdleLabel()
-})
-
-$('#hide-panel').addEventListener('click', () => { panel.classList.add('hidden'); showPanel.classList.remove('hidden'); syncHitTest() })
-showPanel.addEventListener('click', () => { panel.classList.remove('hidden'); showPanel.classList.add('hidden'); syncHitTest() })
-
-const hitTest = {
-  tauri: false,
-  set: null,
-  current: false,
-}
+const hitTest = { tauri: false, set: null, current: false, settingsVisible: async () => false }
 
 async function setupHitTest() {
   try {
     const tauri = await import('@tauri-apps/api/tauri')
     hitTest.tauri = true
     hitTest.set = (hits) => tauri.invoke('set_overlay_hit_test', { hits })
-    syncHitTest()
-  } catch { hitTest.tauri = false }
-}
-
-function pointOverPanel(x, y) {
-  if (panel.classList.contains('hidden')) return false
-  const rect = panel.getBoundingClientRect()
-  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+    hitTest.settingsVisible = async () => Boolean(await tauri.invoke('settings_window_visible'))
+  } catch {
+    hitTest.tauri = false
+  }
 }
 
 function hitSceneObject(x, y) {
@@ -285,12 +109,11 @@ function hitSceneObject(x, y) {
   return false
 }
 
-function syncSceneHitTest(x, y) {
+async function syncSceneHitTest(x, y) {
   if (!hitTest.tauri) return
-  const panelOpen = !panel.classList.contains('hidden')
   const showOpen = !showPanel.classList.contains('hidden')
-  const overPanel = panelOpen && pointOverPanel(x, y)
-  const shouldCapture = panelOpen || showOpen || (!overPanel && hitSceneObject(x, y))
+  const settingsOpen = await hitTest.settingsVisible()
+  const shouldCapture = showOpen || settingsOpen || hitSceneObject(x, y)
   if (shouldCapture === hitTest.current) return
   hitTest.current = shouldCapture
   void hitTest.set?.(shouldCapture)
@@ -300,24 +123,42 @@ function syncHitTest() {
   syncSceneHitTest(0, -1)
 }
 
+function handleSceneAction(action) {
+  switch (action) {
+    case 'shake-windows': if (!Cfg.snowOnWindows) return; field.syncCount(); break
+    case 'snow-burst': if (!Cfg.snowOnDock) return; for (let i = 0; i < 120; i += 1) field.flakes.push(field.createFlake(false)); break
+    case 'sweep-now': plows.start(); break
+    case 'build-snowman': balls.spawnAt(window.innerWidth * 0.35, 60); balls.spawnAt(window.innerWidth * 0.5, 40); balls.spawnAt(window.innerWidth * 0.65, 60); break
+    case 'summon-santa': reindeer.start(); if (Cfg.jingle) { void playSantaArrival(); void playJingle() } break
+    case 'fly-reindeer': reindeer.start(); break
+    case 'add-tree': trees.addTree(); break
+    case 'clear-trees': trees.clear(); break
+    default: break
+  }
+}
+
 try {
   const { listen } = await import('@tauri-apps/api/event')
   await listen('toggle-pause', () => field.togglePause())
+  await listen('settings-action', (event) => handleSceneAction(event.payload?.action))
+  await listen('settings-config', (event) => {
+    const patch = event.payload?.config
+    if (patch && typeof patch === 'object') Object.assign(Cfg, patch)
+    field.applyBatterySaver()
+    if (event.payload?.restartBuddies) buddies.spawn()
+    if (event.payload?.rebuildTrees) trees.sync()
+    if (event.payload?.rebuildGarlands) garlands.rebuild()
+  })
 } catch { /* browser preview */ }
-await setupHitTest()
 
-bindSliders()
-bindMusic()
-renderOptions()
-renderBuddyChips()
-bindActions()
-refreshBindings()
-updateIdleLabel()
+await setupHitTest()
+showPanel.addEventListener('click', openSettingsWindow)
+syncHitTest()
 
 function render(delta, time) {
   const ctx = canvas.getContext('2d')
   ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
-  garlands.draw(ctx, time, player.isPlaying)
+  garlands.draw(ctx, time, false)
   trees.draw(ctx, time)
   buddies.update(delta, time, effects, { gifts: gifts.gifts, trees: trees.trees, balls: balls.balls, snowmen: balls.snowmen })
   buddies.draw(ctx)
