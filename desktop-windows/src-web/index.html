@@ -10,35 +10,179 @@
     <canvas id="snow-canvas" aria-hidden="true"></canvas>
 
     <section id="settings-panel" class="panel" aria-label="SnowTale 设置面板">
-      <div class="panel-title">❄︎ SnowTale Windows</div>
+      <header class="panel-header">
+        <div class="title-block">
+          <div class="panel-title">❄︎ SnowTale</div>
+          <div class="panel-subtitle">Windows 桌面飘雪 · 圣诞伙伴与装饰</div>
+        </div>
+        <button id="hide-panel" type="button" class="icon-btn" title="收起面板">✕</button>
+      </header>
 
-      <label class="row">
-        <span>雪花数量</span>
-        <input id="flake-count" type="range" min="40" max="950" value="260" />
-        <strong id="flake-count-value">260</strong>
-      </label>
-
-      <label class="row">
-        <span>雪花大小</span>
-        <input id="flake-size" type="range" min="1" max="6" step="0.1" value="2.4" />
-        <strong id="flake-size-value">2.4</strong>
-      </label>
-
-      <label class="row">
-        <span>左右风向</span>
-        <input id="wind" type="range" min="-100" max="100" value="0" />
-        <strong id="wind-value">0</strong>
-      </label>
-
-      <div class="panel-actions">
-        <button id="pause-btn" type="button">暂停下雪</button>
-        <button id="hide-panel" type="button">收起面板</button>
+      <div class="pair-grid">
+        <label class="pair-toggle">
+          <button type="button" class="strip-toggle" data-bind="snowOnWindows">🏠 窗口积雪</button>
+          <button type="button" class="action-btn cyan" data-action="shake-windows">💨 摇落积雪</button>
+        </label>
+        <label class="pair-toggle">
+          <button type="button" class="strip-toggle" data-bind="snowOnDock">🏔️ 程序坞积雪</button>
+          <button type="button" class="action-btn red" data-action="snow-burst">🌨️ 暴雪爆发</button>
+        </label>
+        <label class="pair-toggle">
+          <button type="button" class="strip-toggle" data-bind="autoClear">🚜 自动铲雪</button>
+          <button type="button" class="action-btn gold" data-action="sweep-now">🚜 立即铲雪</button>
+        </label>
+        <label class="pair-toggle">
+          <button type="button" class="strip-toggle" data-bind="snowballsEnabled">⛄ 雪球雪人</button>
+          <button type="button" class="action-btn mint" data-action="build-snowman">⛄ 堆个雪人</button>
+        </label>
       </div>
 
-      <p class="hint">托盘图标可暂停/继续或退出；已迁移伙伴、彩灯、雪球、铲雪车与驯鹿的 Web 场景。</p>
+      <div class="columns">
+        <div class="column">
+          <section class="card">
+            <div class="card-head">
+              <h2>🎵 圣诞八音盒</h2>
+              <div class="mini-actions">
+                <button type="button" class="mini-btn" data-action="music-credits">鸣谢</button>
+                <button type="button" class="mini-btn mint" data-action="import-music">+ 本地</button>
+              </div>
+            </div>
+            <div id="track-title" class="track-title">未选择曲目</div>
+            <div id="track-sub" class="track-subtitle"></div>
+            <div id="track-list" class="track-list"></div>
+            <div class="controls-row">
+              <button type="button" id="prev-track" class="round-btn">⏮</button>
+              <button type="button" id="play-track" class="round-btn primary">▶</button>
+              <button type="button" id="next-track" class="round-btn">⏭</button>
+              <button type="button" id="shuffle-track" class="round-btn">🔀</button>
+            </div>
+            <label class="slider-row">
+              <span>🔈</span>
+              <input id="volume" type="range" min="0" max="1" step="0.01" value="0.68" />
+              <span>🔊</span>
+            </label>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>🎅 圣诞伙伴与装饰</h2>
+              <button type="button" class="mini-btn dot" data-bind="santaWithReindeer">定时附带圣诞老人</button>
+            </div>
+            <div class="deer-row">
+              <button type="button" class="pill red" data-action="summon-santa">🎅 圣诞老人驾临</button>
+              <button type="button" class="pill" data-action="fly-reindeer">🦌 放飞</button>
+              <span class="spacer"></span>
+              <button type="button" class="pill gold dot" data-bind="jingle">🔔 铃</button>
+            </div>
+            <div class="option-row">
+              <span>飞过间隔</span>
+              <div id="reindeer-intervals" class="option-pills"></div>
+            </div>
+            <div class="tree-row">
+              <span>🎄 圣诞树</span>
+              <span class="spacer"></span>
+              <button type="button" class="mini-btn mint" data-action="add-tree">+ 加树</button>
+              <button type="button" class="mini-btn red" data-action="clear-trees">清除</button>
+              <button type="button" class="switch" data-bind="christmasTreesEnabled" aria-label="圣诞树开关"></button>
+            </div>
+            <div class="option-row">
+              <span>摆放位置</span>
+              <div id="tree-placement" class="option-pills"></div>
+            </div>
+            <div class="buddy-head">
+              <div>
+                <div id="buddy-count">🐾 圣诞伙伴团（6位）</div>
+                <div class="hint">点 −/+ 选留加，拖拽伙伴互动</div>
+              </div>
+              <button type="button" class="switch gold" data-bind="dockBuddyEnabled" aria-label="伙伴团开关"></button>
+            </div>
+            <div id="buddy-chips" class="buddy-grid"></div>
+          </section>
+        </div>
+
+        <div class="column">
+          <section class="card">
+            <h2>🌨️ 天气微调</h2>
+            <label class="slider-row">
+              <span>下雪强度</span>
+              <input id="flake-count" type="range" min="40" max="950" step="1" value="340" />
+              <strong id="flake-count-value">340</strong>
+            </label>
+            <label class="slider-row">
+              <span>雪花大小</span>
+              <input id="flake-size" type="range" min="0.55" max="1.65" step="0.01" value="1.0" />
+              <strong id="flake-size-value">1.0</strong>
+            </label>
+            <label class="slider-row">
+              <span>风力风向</span>
+              <input id="wind" type="range" min="-1" max="1" step="0.01" value="0" />
+              <strong id="wind-value">0</strong>
+            </label>
+            <label class="slider-row">
+              <span>积雪厚度</span>
+              <input id="drift" type="range" min="10" max="48" step="1" value="24" />
+              <strong id="drift-value">24</strong>
+            </label>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>🚜 铲雪车涂装与速度</h2>
+              <button type="button" class="mini-btn mint dot" data-bind="plowLivePreview">调配实时出车</button>
+            </div>
+            <div id="plow-styles" class="option-pills four"></div>
+            <label class="slider-row">
+              <span>推车速度</span>
+              <input id="plow-speed" type="range" min="0.5" max="2.2" step="0.01" value="1.0" />
+              <strong id="plow-speed-value">1.0</strong>
+            </label>
+            <div class="option-row">
+              <span>自动间隔</span>
+              <div id="sweep-intervals" class="option-pills"></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>✨ 顶部彩灯</h2>
+              <button type="button" class="switch gold" data-bind="garlandsEnabled" aria-label="彩灯开关"></button>
+            </div>
+            <div id="garland-presets" class="option-pills four"></div>
+            <label class="slider-row">
+              <span>闪烁频率</span>
+              <input id="twinkle" type="range" min="0" max="1" step="0.01" value="0.45" />
+              <strong id="twinkle-value">0.45</strong>
+            </label>
+            <div class="toggle-row">
+              <div>
+                <div>🎬 全屏上方下雪</div>
+                <div class="hint">关掉看视频更省电</div>
+              </div>
+              <button type="button" class="switch cyan" data-bind="showOverFullscreen" aria-label="全屏上方下雪开关"></button>
+            </div>
+            <div class="toggle-row">
+              <div>
+                <div>🧲 程序坞放大震落积雪</div>
+                <div class="hint">关闭后触碰程序坞不掉雪球</div>
+              </div>
+              <button type="button" class="switch violet" data-bind="dockHoverDropSnow" aria-label="程序坞震落开关"></button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <button type="button" class="pill mint dot" data-bind="saveBattery">🍃 省电模式</button>
+        <button type="button" class="pill mint dot" data-action="toggle-login">⏻ 开机自启</button>
+        <button type="button" class="pill violet" data-action="screensaver">🎄 圣诞屏保</button>
+        <button type="button" id="idle-cycle" class="pill cyan dot">⏱ 关</button>
+        <span class="spacer"></span>
+        <span class="hint">拖动雪球叠三层可成雪人 · 点击伙伴互动</span>
+      </footer>
     </section>
 
     <button id="show-panel" type="button" class="show-panel" title="打开 SnowTale 设置">❄︎</button>
+    <input id="local-music" type="file" accept="audio/*" multiple hidden />
 
     <script type="module" src="./app.js"></script>
   </body>

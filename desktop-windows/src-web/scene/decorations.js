@@ -1,4 +1,4 @@
-import { Cfg } from './config.js'
+import { Cfg, Stats } from './config.js'
 
 export class GarlandScene {
   constructor(width) {
@@ -7,15 +7,11 @@ export class GarlandScene {
     this.rebuild()
   }
 
-  resize(width) {
-    this.width = width
-    this.rebuild()
-  }
+  resize(width) { this.width = width; this.rebuild() }
 
   rebuild() {
     this.bulbs = []
     if (!Cfg.garlandsEnabled || this.width < 120) return
-
     const count = Math.max(8, Math.floor(this.width / 58))
     const palette = Cfg.garlandPalettes[Cfg.garlandPreset]
     for (let i = 0; i < count; i += 1) {
@@ -31,24 +27,17 @@ export class GarlandScene {
 
   draw(ctx, time) {
     if (!this.bulbs.length) return
-
     ctx.strokeStyle = 'rgba(23,61,35,0.92)'
     ctx.lineWidth = 1.5
     ctx.beginPath()
-    this.bulbs.forEach((bulb, index) => {
-      if (index === 0) ctx.moveTo(bulb.x, bulb.y)
-      else ctx.lineTo(bulb.x, bulb.y)
-    })
+    this.bulbs.forEach((bulb, index) => index ? ctx.lineTo(bulb.x, bulb.y) : ctx.moveTo(bulb.x, bulb.y))
     ctx.stroke()
-
     const freq = 1.2 + Cfg.garlandTwinkle * 7.8
     for (const bulb of this.bulbs) {
       const pulse = 0.5 + 0.5 * Math.sin(time * freq + bulb.phase)
       ctx.globalAlpha = 0.35 + pulse * 0.65
       ctx.fillStyle = bulb.color
-      ctx.beginPath()
-      ctx.arc(bulb.x, bulb.y + 5, 3.2 + pulse * 1.4, 0, Math.PI * 2)
-      ctx.fill()
+      ctx.beginPath(); ctx.arc(bulb.x, bulb.y + 5, 3.2 + pulse * 1.4, 0, Math.PI * 2); ctx.fill()
     }
     ctx.globalAlpha = 1
   }
@@ -64,10 +53,7 @@ export class PlowScene {
     this.lastTrip = -999
   }
 
-  resize(width, height) {
-    this.width = width
-    this.height = height
-  }
+  resize(width, height) { this.width = width; this.height = height }
 
   maybeSweep(time) {
     if (this.active) return
@@ -88,6 +74,7 @@ export class PlowScene {
     if (finished) {
       this.active = false
       this.lastTrip = performance.now() / 1000
+      Stats.addPlowTrip()
     }
   }
 
@@ -95,28 +82,15 @@ export class PlowScene {
     if (!this.active) return
     const style = Cfg.plowStyles[Cfg.plowStyle]
     const y = this.height - 28
-
-    ctx.save()
-    ctx.translate(this.x, y)
-    ctx.scale(this.direction, 1)
-
+    ctx.save(); ctx.translate(this.x, y); ctx.scale(this.direction, 1)
     ctx.fillStyle = style.body
-    ctx.beginPath()
-    ctx.roundRect(-44, -22, 72, 20, 6)
-    ctx.fill()
-
+    ctx.beginPath(); ctx.roundRect(-44, -22, 72, 20, 6); ctx.fill()
     ctx.fillStyle = style.cabin
-    ctx.beginPath()
-    ctx.roundRect(18, -34, 28, 24, 5)
-    ctx.fill()
-
+    ctx.beginPath(); ctx.roundRect(18, -34, 28, 24, 5); ctx.fill()
+    ctx.fillStyle = style.trim
+    ctx.beginPath(); ctx.moveTo(-44, -22); ctx.lineTo(-62, -4); ctx.lineTo(-44, -4); ctx.closePath(); ctx.fill()
     ctx.fillStyle = '#20242e'
-    for (const wheelX of [-28, 14]) {
-      ctx.beginPath()
-      ctx.arc(wheelX, -3, 9, 0, Math.PI * 2)
-      ctx.fill()
-    }
-
+    for (const wheelX of [-28, 14]) { ctx.beginPath(); ctx.arc(wheelX, -3, 9, 0, Math.PI * 2); ctx.fill() }
     ctx.restore()
   }
 }
@@ -130,48 +104,86 @@ export class ReindeerScene {
     this.lastFlight = -999
   }
 
-  resize(width) {
-    this.width = width
-  }
+  resize(width) { this.width = width }
 
   maybeFly(time) {
     if (this.active) return
     if (time - this.lastFlight > Cfg.reindeerInterval) this.start()
   }
 
-  start() {
-    this.active = true
-    this.x = -160
-    this.y = 70 + Math.random() * 70
-  }
+  start() { this.active = true; this.x = -160; this.y = 70 + Math.random() * 70 }
 
   update(delta) {
     if (!this.active) return
     this.x += this.width / Cfg.reindeerFlightDuration / 1000 * delta
-    if (this.x > this.width + 160) {
-      this.active = false
-      this.lastFlight = performance.now() / 1000
-    }
+    if (this.x > this.width + 160) { this.active = false; this.lastFlight = performance.now() / 1000 }
   }
 
   draw(ctx) {
     if (!this.active) return
-    ctx.save()
-    ctx.translate(this.x, this.y)
-    ctx.strokeStyle = '#94572e'
-    ctx.lineWidth = 4
-    ctx.beginPath()
-    ctx.moveTo(-24, 0)
-    ctx.lineTo(20, 0)
-    ctx.stroke()
-
+    ctx.save(); ctx.translate(this.x, this.y)
+    ctx.strokeStyle = '#94572e'; ctx.lineWidth = 4
+    ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(20, 0); ctx.stroke()
     ctx.fillStyle = '#94572e'
-    ctx.beginPath()
-    ctx.ellipse(0, -6, 20, 10, 0, 0, Math.PI * 2)
-    ctx.fill()
-
-    ctx.fillStyle = '#3dc766'
-    ctx.fillRect(-8, -14, 16, 4)
+    ctx.beginPath(); ctx.ellipse(0, -6, 20, 10, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#3dc766'; ctx.fillRect(-8, -14, 16, 4)
+    if (Cfg.santaWithReindeer) {
+      ctx.fillStyle = '#d92638'
+      ctx.beginPath(); ctx.arc(2, -22, 8, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#fff3e6'; ctx.fillRect(-4, -18, 12, 4)
+    }
     ctx.restore()
   }
+}
+
+export class TreeScene {
+  constructor(width, height) {
+    this.width = width
+    this.height = height
+    this.trees = []
+    this.sync()
+  }
+
+  resize(width, height) { this.width = width; this.height = height; this.sync() }
+
+  sync() {
+    if (!Cfg.christmasTreesEnabled) { this.trees = []; return }
+    const count = Cfg.christmasTreePlacement === 1 ? 2 : Cfg.christmasTreePlacement === 2 ? 4 : 2
+    while (this.trees.length < count) this.trees.push({ x: 0, y: this.height - 18, scale: 0.85 + Math.random() * 0.25, phase: Math.random() * Math.PI * 2 })
+    this.trees.length = count
+    this.trees.forEach((tree, i) => { tree.x = this.width * ((i + 1) / (count + 1)) })
+  }
+
+  addTree() {
+    this.trees.push({ x: Math.random() * this.width, y: this.height - 18, scale: 0.9, phase: Math.random() * Math.PI * 2 })
+  }
+
+  clear() { this.trees = [] }
+
+  draw(ctx, time) {
+    for (const tree of this.trees) drawTree(ctx, tree, time)
+  }
+}
+
+function drawTree(ctx, tree, time) {
+  const s = tree.scale
+  ctx.save(); ctx.translate(tree.x, tree.y); ctx.scale(s, s)
+  ctx.fillStyle = '#7a4a24'; ctx.fillRect(-5, -18, 10, 18)
+  ctx.fillStyle = '#1e7341'
+  for (let i = 0; i < 3; i += 1) {
+    const y = -18 - i * 18
+    const w = 34 - i * 7
+    ctx.beginPath(); ctx.moveTo(0, y - 24); ctx.lineTo(-w / 2, y); ctx.lineTo(w / 2, y); ctx.closePath(); ctx.fill()
+  }
+  const palette = ['#ff3d38', '#ffc747', '#57b2ff', '#fff3e6']
+  for (let i = 0; i < 8; i += 1) {
+    const u = i / 7
+    const y = -12 - u * 46
+    const x = Math.sin(u * Math.PI * 2 + tree.phase) * 10
+    ctx.globalAlpha = 0.7 + Math.sin(time * 2 + i) * 0.3
+    ctx.fillStyle = palette[i % palette.length]
+    ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill()
+  }
+  ctx.globalAlpha = 1
+  ctx.restore()
 }

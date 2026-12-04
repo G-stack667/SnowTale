@@ -60,6 +60,11 @@ pub fn run() {
         .setup(|app| {
             if let Some(window) = overlay_window(app) {
                 configure_windows_overlay(&window)?;
+                if let Some(monitor) = window.current_monitor()? {
+                    let size = monitor.size();
+                    let _ = window.set_size(tauri::PhysicalSize::new(size.width, size.height));
+                    let _ = window.set_position(tauri::PhysicalPosition::new(0, 0));
+                }
             }
 
             let pause = MenuItem::with_id(app, "pause", "暂停 / 继续", true, None::<&str>)?;
