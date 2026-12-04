@@ -61,10 +61,14 @@ export class GiftScene {
     })
   }
 
-  update(delta, treeScene) {
+  update(delta, treeScene, buddyScene) {
     const dt = Math.min(50, delta) / 1000
     const ground = this.height - GROUND_PADDING
     for (const g of this.gifts) {
+      if (g.resting && buddyScene) {
+        const buddy = buddyScene.buddies.find((b) => Math.abs(b.x - g.x) < 360 && Math.abs(b.y - g.y) < 44)
+        if (buddy && !buddy.rushingGift && Math.random() < 0.02) buddy.rushingGift = g
+      }
       if (!g.resting) {
         g.vy -= Cfg.gravity * 0.34 * dt
         g.vx += Cfg.windBias * 28 * dt

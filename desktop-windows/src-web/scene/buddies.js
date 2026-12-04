@@ -67,6 +67,9 @@ export class BuddyScene {
           ladderEnd: { x: 0, y: 0 },
           ladderCooldown: 2,
           cannonCooldown: 16,
+          peerCooldown: 0,
+          treeCooldown: 9,
+          snowmanCooldown: 10,
           rushingGift: null,
         })
       }
@@ -184,6 +187,9 @@ export class BuddyScene {
 
       buddy.ladderCooldown -= dt
       buddy.cannonCooldown -= dt
+      buddy.peerCooldown -= dt
+      buddy.treeCooldown -= dt
+      buddy.snowmanCooldown -= dt
 
       if (buddy.ladderProgress >= 0) {
         buddy.ladderProgress += dt / 1.45
@@ -220,6 +226,44 @@ export class BuddyScene {
             effects.burst(buddy.x, buddy.y + 30, { hearts: true })
           }
           continue
+        }
+      }
+
+      if (buddy.treeCooldown <= 0) {
+        const nearTree = (world.trees || []).find((tree) => Math.abs(tree.x - buddy.x) < 30 && Math.abs(tree.y - buddy.y) < 35)
+        if (nearTree) {
+          buddy.treeCooldown = rnd(9, 15)
+          buddy.dir = nearTree.x >= buddy.x ? 1 : -1
+          if (buddy.vy <= 1) { buddy.vy = 150; buddy.falling = true }
+          nearTree.shake = 0.45
+          effects.burst(nearTree.x, nearTree.y - 34 * nearTree.scale, { hearts: true })
+        }
+      }
+
+      if (buddy.snowmanCooldown <= 0) {
+        const nearSnowman = (world.snowmen || []).find((snowman) => Math.abs(snowman.x - buddy.x) < 34 && Math.abs(snowman.y - buddy.y) < 42)
+        if (nearSnowman) {
+          buddy.snowmanCooldown = rnd(10, 16)
+          buddy.dir = nearSnowman.x >= buddy.x ? 1 : -1
+          if (buddy.vy <= 1) { buddy.vy = 170; buddy.falling = true }
+          nearSnowman.wobble = 0.5
+          effects.burst((buddy.x + nearSnowman.x) / 2, buddy.y + 34, { hearts: true })
+        }
+      }
+
+      if (buddy.peerCooldown <= 0) {
+        const other = this.buddies.find((peer) => peer !== buddy && !peer.falling && Math.abs(peer.y - buddy.y) < 25 && Math.abs(peer.x - buddy.x) < 32)
+        if (other) {
+          buddy.peerCooldown = rnd(10, 16)
+          other.peerCooldown = rnd(10, 16)
+          buddy.dir = other.x >= buddy.x ? 1 : -1
+          other.dir = -buddy.dir
+          effects.burst((buddy.x + other.x) / 2, buddy.y + 32, { hearts: true })
+          if (Cfg.snowballsEnabled && Math.random() < 0.5) this.tossBall(buddy)
+          else {
+            if (buddy.vy <= 1) { buddy.vy = 140; buddy.falling = true }
+            if (other.vy <= 1) { other.vy = 140; other.falling = true }
+          }
         }
       }
 

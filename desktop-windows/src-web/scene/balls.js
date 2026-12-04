@@ -103,9 +103,17 @@ export class SnowballScene {
       const close = Math.hypot(a.x - b.x, a.y - b.y) < 25 && Math.hypot(b.x - c.x, b.y - c.y) < 25
       if (close) {
         this.balls = this.balls.filter((ball) => ball !== a && ball !== b && ball !== c)
-        this.snowmen.push({ x: b.x, y: ground, age: 0 })
+        this.snowmen.push({ x: b.x, y: ground, age: 0, wobble: 0, scarf: Math.floor(Math.random() * 3) })
         Stats.addSnowman()
       }
+    }
+  }
+
+  updateSnowmen(delta) {
+    const dt = Math.min(50, delta) / 1000
+    for (const snowman of this.snowmen) {
+      snowman.age += dt
+      snowman.wobble = Math.max(0, (snowman.wobble || 0) - dt)
     }
   }
 
@@ -123,13 +131,22 @@ export class SnowballScene {
 }
 
 function drawSnowman(ctx, snowman) {
+  const wobble = snowman.wobble > 0 ? Math.sin(snowman.wobble * 24) * 2 : 0
+  const scarves = ['#e0313f', '#2f9e57', '#4269d8']
+  ctx.save()
+  ctx.translate(snowman.x + wobble, snowman.y)
   ctx.fillStyle = 'rgba(255,255,255,0.95)'
   ctx.beginPath()
-  ctx.arc(snowman.x, snowman.y - 26, 10, 0, Math.PI * 2)
-  ctx.arc(snowman.x, snowman.y - 8, 14, 0, Math.PI * 2)
+  ctx.arc(0, -26, 10, 0, Math.PI * 2)
+  ctx.arc(0, -8, 14, 0, Math.PI * 2)
   ctx.fill()
-  ctx.fillStyle = '#e0313f'; ctx.fillRect(snowman.x - 10, snowman.y - 20, 20, 4)
+  ctx.fillStyle = scarves[snowman.scarf || 0]
+  ctx.fillRect(-10, -20, 20, 4)
+  ctx.fillRect(4, -18, 4, 10)
   ctx.fillStyle = '#20242e'
-  ctx.beginPath(); ctx.arc(snowman.x - 3, snowman.y - 28, 1.2, 0, Math.PI * 2); ctx.arc(snowman.x + 3, snowman.y - 28, 1.2, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = '#f28c28'; ctx.beginPath(); ctx.moveTo(snowman.x, snowman.y - 26); ctx.lineTo(snowman.x + 7, snowman.y - 24); ctx.lineTo(snowman.x, snowman.y - 23); ctx.closePath(); ctx.fill()
+  ctx.beginPath(); ctx.arc(-3, -28, 1.2, 0, Math.PI * 2); ctx.arc(3, -28, 1.2, 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#f28c28'; ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(7, -24); ctx.lineTo(0, -23); ctx.closePath(); ctx.fill()
+  ctx.strokeStyle = '#7a4a24'; ctx.lineWidth = 1.4
+  ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-18, -16); ctx.moveTo(10, -10); ctx.lineTo(18, -16); ctx.stroke()
+  ctx.restore()
 }
