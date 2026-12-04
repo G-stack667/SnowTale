@@ -56,12 +56,12 @@ export const Cfg = {
   inFrontFraction: 0.45,
 
   buddies: [
-    { id: 'puppy', label: '小狗', emoji: '🐶', speed: 46, fur: '#8b5a36', shade: '#633c22', red: '#d92638', green: '#2f9e57' },
-    { id: 'penguin', label: '企鹅', emoji: '🐧', speed: 38, fur: '#24355c', shade: '#17233f', orange: '#f28c28', white: '#f8fbff', red: '#d92638', gold: '#ffc747' },
-    { id: 'reindeer', label: '麋鹿', emoji: '🦌', speed: 48, fur: '#94572e', shade: '#6b3d1e', cream: '#f4e2c6', green: '#2f9e57', gold: '#ffc747' },
-    { id: 'gingerbread', label: '姜饼人', emoji: '🧁', speed: 44, fur: '#b86e36', shade: '#8a4b26', red: '#e0313f', green: '#2f9e57', white: '#fff3e6' },
-    { id: 'polarBear', label: '北极熊', emoji: '🐻‍❄️', speed: 40, fur: '#eef3f8', shade: '#c7d5e5', red: '#d92638', green: '#2f9e57' },
-    { id: 'elf', label: '小精灵', emoji: '🧝', speed: 52, fur: '#2f9e57', shade: '#1e7341', boots: '#5c2f1b', gold: '#ffc747', red: '#d92638', skin: '#ffd7b5' },
+    { id: 'puppy', label: '小狗', emoji: '🐶', speed: 46, fur: '#fafafa', shade: '#e3eaf7', warm: '#edcfad', red: '#e02938', green: '#299e57', gold: '#facd42', dark: '#1f1f1f', cheek: '#ff9eb3', white: '#fdfdff' },
+    { id: 'penguin', label: '企鹅', emoji: '🐧', speed: 38, navy: '#24365c', white: '#fdfdff', orange: '#fa9424', red: '#e02938', gold: '#facd42', dark: '#1f1f1f', cheek: '#ff9eb3' },
+    { id: 'reindeer', label: '麋鹿', emoji: '🦌', speed: 48, caramel: '#94572e', cream: '#edd1a8', antler: '#ebc76b', red: '#e02938', green: '#299e57', gold: '#facd42', dark: '#1f1f1f', cheek: '#ff9eb3' },
+    { id: 'gingerbread', label: '姜饼人', emoji: '🧁', speed: 44, cookie: '#b86e36', icing: '#fdfdff', red: '#e0313f', green: '#299e57', dark: '#1f1f1f', cheek: '#ff9eb3', white: '#fff3e6' },
+    { id: 'polarBear', label: '北极熊', emoji: '🐻‍❄️', speed: 40, fur: '#fafbff', shade: '#d9e8f7', red: '#e02938', green: '#299e57', gold: '#facd42', dark: '#1f1f1f', cheek: '#ff9eb3' },
+    { id: 'elf', label: '小精灵', emoji: '🧝', speed: 52, skin: '#ffd9bd', boots: '#5c331f', green: '#299e57', red: '#e02938', gold: '#facd42', dark: '#1f1f1f', cheek: '#ff9eb3' },
   ],
 
   plowStyles: [

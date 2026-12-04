@@ -502,9 +502,9 @@ function drawCannon(ctx, buddy) {
   ctx.fillStyle = '#ffcc47'; ctx.beginPath(); ctx.arc(buddy.dir * 24, 7.5, 2.5, 0, Math.PI * 2); ctx.fill()
 }
 
-function ellipse(ctx, x, y, rx, ry, color) {
+function ellipse(ctx, x, y, rx, ry, color, rotation = 0) {
   ctx.fillStyle = color
-  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2); ctx.fill()
 }
 
 function circle(ctx, x, y, r, color) {
@@ -512,86 +512,165 @@ function circle(ctx, x, y, r, color) {
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill()
 }
 
-function face(ctx, eyeX, eyeY, skin) {
-  ctx.fillStyle = '#20242e'
-  circle(ctx, eyeX, eyeY, 1.7, '#20242e')
-  circle(ctx, eyeX - 6, eyeY, 1.7, '#20242e')
-  circle(ctx, eyeX - 2, eyeY + 3, 1.4, '#3a2a24')
-  ctx.strokeStyle = skin
-  ctx.lineWidth = 1
+function roundedRect(ctx, x, y, w, h, radius, color) {
+  const r = Math.min(radius, w / 2, h / 2)
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.moveTo(x + r, y)
+  ctx.lineTo(x + w - r, y)
+  ctx.arcTo(x + w, y, x + w, y + r, r)
+  ctx.lineTo(x + w, y + h - r)
+  ctx.arcTo(x + w, y + h, x + w - r, y + h, r)
+  ctx.lineTo(x + r, y + h)
+  ctx.arcTo(x, y + h, x, y + h - r, r)
+  ctx.lineTo(x, y + r)
+  ctx.arcTo(x, y, x + r, y, r)
+  ctx.closePath(); ctx.fill()
+}
+
+function pathShape(ctx, points, color) {
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.moveTo(points[0][0], points[0][1])
+  for (let i = 1; i < points.length; i += 1) ctx.lineTo(points[i][0], points[i][1])
+  ctx.closePath(); ctx.fill()
+}
+
+function drawFace(ctx, eyeL, eyeR, eyeY, noseX, noseY, cheek, dark) {
+  circle(ctx, eyeL, eyeY, 1.5, dark)
+  circle(ctx, eyeR, eyeY, 1.5, dark)
+  circle(ctx, noseX, noseY, 1.7, dark)
+  circle(ctx, eyeL - 3.5, eyeY - 4.2, 2.4, cheek)
+  circle(ctx, eyeR + 3.5, eyeY - 4.2, 2.4, cheek)
 }
 
 function drawPuppy(ctx, m) {
-  ellipse(ctx, -11, 13, 4.2, 6, m.shade)
-  ellipse(ctx, -6, 3, 4, 4, m.shade); ellipse(ctx, 6, 3, 4, 4, m.shade)
+  ellipse(ctx, -13, 17, 4.5, 6, m.shade, 0.45)
+  ellipse(ctx, -6, 3, 4, 2.5, m.shade)
+  ellipse(ctx, 6, 3, 4, 2.5, m.fur)
   ellipse(ctx, -1, 10, 11, 8.5, m.fur)
-  circle(ctx, 3, 24, 8, m.fur)
-  ellipse(ctx, -3, 25, 4, 6, m.shade); ellipse(ctx, 9, 25, 4, 6, m.shade)
-  face(ctx, 5, 23, m.fur)
-  ctx.fillStyle = m.red; ctx.fillRect(-8, 15, 17, 5)
-  ctx.save(); ctx.translate(-4, 12); ctx.rotate(0.22); ctx.fillStyle = m.green; ctx.fillRect(-2, -1, 4.5, 9); ctx.restore()
-  ctx.fillStyle = m.red
-  ctx.beginPath(); ctx.moveTo(-7, 32); ctx.quadraticCurveTo(-9, 44, 7, 32); ctx.closePath(); ctx.fill()
+  ellipse(ctx, 10, 9, 4, 2.75, m.fur)
+
+  roundedRect(ctx, -6.5, 14.5, 17, 5, 2.5, m.red)
+  ctx.save(); ctx.translate(-4, 13); ctx.rotate(0.22); roundedRect(ctx, -2.25, -4.5, 4.5, 9, 2, m.green); ctx.restore()
+
+  ctx.save(); ctx.translate(3, 24)
+  ellipse(ctx, -10.5, 0, 3.75, 5.5, m.warm, -0.24)
+  ellipse(ctx, 10.5, 0, 3.75, 5.5, m.warm, 0.24)
+  ellipse(ctx, 0, 0, 11, 9.5, m.fur)
+  drawFace(ctx, -2.8, 3.8, 1.5, 1.0, -0.6, m.cheek, m.dark)
+  ctx.beginPath(); ctx.moveTo(-7, 8); ctx.quadraticCurveTo(-3, 19, -9, 20); ctx.quadraticCurveTo(3, 16, 7, 8); ctx.closePath(); ctx.fillStyle = m.red; ctx.fill()
+  roundedRect(ctx, -8.5, 8, 17, 4.5, 2.2, m.fur)
+  circle(ctx, -9.5, 20, 3.2, m.fur)
+  ctx.restore()
 }
 
 function drawPenguin(ctx, m) {
-  ellipse(ctx, -4, 2, 4, 2, m.orange); ellipse(ctx, 6, 2, 4, 2, m.orange)
-  ellipse(ctx, 0, 15, 12, 13, m.fur)
+  ellipse(ctx, -4, 2, 4, 2, m.orange)
+  ellipse(ctx, 6, 2, 4, 2, m.orange)
+  ellipse(ctx, 0, 15, 12, 13, m.navy)
   ellipse(ctx, 2, 13, 8, 9, m.white)
-  circle(ctx, 1, 29, 8.5, m.fur)
-  ellipse(ctx, -2, 30, 5, 6, m.white)
-  face(ctx, 3, 27, m.orange)
-  circle(ctx, 0, 30, 2, m.orange)
-  ctx.fillStyle = m.red; ctx.fillRect(-8, 22, 19, 4.5)
-  ctx.fillStyle = m.gold; ctx.fillRect(-4, 17, 4.5, 8)
+  ellipse(ctx, 10, 13, 3.5, 6.5, m.navy, -0.35)
+
+  roundedRect(ctx, -8.5, 19.5, 19, 4.5, 2.2, m.red)
+  roundedRect(ctx, -6.25, 13, 4.5, 8, 1.8, m.gold)
+
+  ctx.save(); ctx.translate(1, 29)
+  ellipse(ctx, 0, 0, 10, 9, m.navy)
+  ellipse(ctx, 2.5, -1.5, 7.5, 6, m.white)
+  drawFace(ctx, -1.5, 4.5, 1.0, 5.0, -2.2, m.cheek, m.dark)
+  pathShape(ctx, [[5, -0.8], [11.5, -2.2], [5, -3.8]], m.orange)
+  circle(ctx, -9, 1, 4.2, m.red)
+  ctx.restore()
 }
 
 function drawReindeer(ctx, m) {
   circle(ctx, -11, 13, 4.2, m.cream)
-  ellipse(ctx, -6, 3, 3, 3.2, m.shade); ellipse(ctx, 6, 3, 3, 3.2, m.shade)
-  ellipse(ctx, -1, 11, 11.5, 8.5, m.fur)
+  ellipse(ctx, -6, 3, 3, 3.25, m.dark)
+  ellipse(ctx, 6, 3, 3, 3.25, m.dark)
+  ellipse(ctx, -1, 11, 11.5, 8.5, m.caramel)
   ellipse(ctx, 1, 9, 6.5, 4.5, m.cream)
-  circle(ctx, 3, 25, 8, m.fur)
-  face(ctx, 5, 23, m.cream)
-  circle(ctx, 7, 27, 3.4, m.cream)
-  ctx.strokeStyle = m.shade; ctx.lineWidth = 2
-  ctx.beginPath(); ctx.moveTo(0, 31); ctx.lineTo(-5, 38); ctx.moveTo(0, 31); ctx.lineTo(5, 38); ctx.stroke()
-  ctx.fillStyle = m.green; ctx.fillRect(-7, 18, 15, 4)
+  ellipse(ctx, 10, 8, 3.25, 2.75, m.caramel)
+
+  roundedRect(ctx, -5.5, 16, 15, 4, 2, m.green)
   circle(ctx, 7, 15.5, 3, m.gold)
+
+  ctx.save(); ctx.translate(3, 25)
+  roundedRect(ctx, -6.4, 0, 2.8, 12, 1.4, m.antler)
+  roundedRect(ctx, 4.9, 0, 2.8, 12, 1.4, m.antler)
+  roundedRect(ctx, -8.6, 2, 2.2, 6, 1.1, m.antler)
+  roundedRect(ctx, 6.4, 2, 2.2, 6, 1.1, m.antler)
+  ellipse(ctx, 0, 0, 10, 9, m.caramel)
+  ellipse(ctx, 5, -3, 6, 4.5, m.cream)
+  drawFace(ctx, -2.5, 3.8, 2.0, 4.2, -1.2, m.cheek, m.dark)
+  circle(ctx, 9.5, -1.2, 3.0, m.red)
+  ctx.restore()
 }
 
 function drawGingerbread(ctx, m) {
-  ellipse(ctx, -5, 4, 4, 3.5, m.fur); ellipse(ctx, 5, 4, 4, 3.5, m.fur)
-  ellipse(ctx, 0, 12, 10.5, 9.5, m.fur)
-  circle(ctx, 1, 27, 8.5, m.fur)
-  face(ctx, 3, 25, m.white)
-  circle(ctx, 2, 14, 2.2, m.red); circle(ctx, 2, 8.5, 2.2, m.green)
-  ellipse(ctx, 2, 19, 5, 2.5, m.green); circle(ctx, 2, 19, 2, m.red)
-  ctx.strokeStyle = m.white; ctx.lineWidth = 2; ctx.strokeRect(-7, 12, 14, 2)
+  ellipse(ctx, -5, 4, 4, 3.5, m.cookie)
+  ellipse(ctx, 5, 4, 4, 3.5, m.cookie)
+  ellipse(ctx, 0, 12, 10.5, 9.5, m.cookie)
+  circle(ctx, 2, 14, 2.2, m.red)
+  circle(ctx, 2, 8.5, 2.2, m.green)
+  ellipse(ctx, 2, 19, 5, 2.5, m.green)
+  circle(ctx, 2, 19, 2.0, m.red)
+  ellipse(ctx, 11, 13, 4, 2.75, m.cookie)
+  roundedRect(ctx, 8.5, 10.5, 2.2, 5, 1, m.icing)
+
+  ctx.save(); ctx.translate(1, 27)
+  ellipse(ctx, 0, 0, 10, 9, m.cookie)
+  ellipse(ctx, 0, 7.5, 7, 2.5, m.icing)
+  drawFace(ctx, -1.5, 4.5, 1.5, 2.5, -1.6, m.cheek, m.icing)
+  ctx.fillStyle = m.dark
+  circle(ctx, 0.4, 1.5, 0.8, m.dark)
+  circle(ctx, 6.4, 1.5, 0.8, m.dark)
+  ctx.strokeStyle = m.icing; ctx.lineWidth = 1.6; ctx.lineCap = 'round'
+  ctx.beginPath(); ctx.moveTo(0, -3.2); ctx.quadraticCurveTo(3.2, -6.2, 6.5, -3.2); ctx.stroke()
+  ctx.restore()
 }
 
 function drawPolarBear(ctx, m) {
   circle(ctx, -11, 12, 4.5, m.shade)
-  ellipse(ctx, -6, 3.5, 4.5, 3.2, m.shade); ellipse(ctx, 6, 3.5, 4.5, 3.2, m.fur)
+  ellipse(ctx, -6, 3.5, 4.5, 3.25, m.shade)
+  ellipse(ctx, 6, 3.5, 4.5, 3.25, m.fur)
   ellipse(ctx, 0, 11, 12, 9.5, m.fur)
-  circle(ctx, 2, 26, 9, m.fur)
-  circle(ctx, -3, 30, 2.6, m.fur); circle(ctx, 7, 30, 2.6, m.fur)
-  face(ctx, 4, 24, m.fur)
-  circle(ctx, 2, 28, 1.8, '#3a2a24')
-  ctx.fillStyle = m.red; ctx.fillRect(-8, 19, 19, 5)
-  ctx.save(); ctx.translate(-4, 16); ctx.rotate(0.18); ctx.fillStyle = m.green; ctx.fillRect(-2, -1, 4, 8); ctx.restore()
+  ellipse(ctx, 11, 11, 4, 3, m.fur)
+
+  roundedRect(ctx, -8.5, 16.5, 19, 5, 2.5, m.red)
+  ctx.save(); ctx.translate(-4, 14); ctx.rotate(0.18); roundedRect(ctx, -2.25, -4.5, 4.5, 9, 2, m.red); ctx.restore()
+
+  ctx.save(); ctx.translate(2, 26)
+  circle(ctx, -8.5, 7.5, 4.2, m.fur); circle(ctx, 8.5, 7.5, 4.2, m.fur)
+  circle(ctx, -8.5, 7.5, 2.2, m.shade); circle(ctx, 8.5, 7.5, 2.2, m.shade)
+  ellipse(ctx, 0, 0, 11, 9.5, m.fur)
+  ellipse(ctx, 3.5, -2.2, 5.5, 4, m.shade)
+  drawFace(ctx, -1.8, 4.8, 1.6, 2.2, -0.8, m.cheek, m.dark)
+  ctx.beginPath(); ctx.moveTo(-7, 7); ctx.quadraticCurveTo(0, 19, 7, 7); ctx.closePath(); ctx.fillStyle = m.green; ctx.fill()
+  roundedRect(ctx, -7.5, 7.2, 15, 3.8, 1.8, m.gold)
+  circle(ctx, 0, 15.5, 3.2, m.fur)
+  ctx.restore()
 }
 
 function drawElf(ctx, m) {
-  ellipse(ctx, -4.5, 2.5, 4, 2.2, m.boots); ellipse(ctx, 5.5, 2.5, 4.2, 2.2, m.boots)
-  ctx.fillStyle = m.fur
-  ctx.beginPath(); ctx.moveTo(-8, 20); ctx.lineTo(8, 20); ctx.lineTo(5, 4); ctx.lineTo(-5, 4); ctx.closePath(); ctx.fill()
-  ctx.fillStyle = m.shade; ctx.fillRect(-7, 11, 17, 3.2)
-  circle(ctx, 1.5, 11, 2.1, m.gold)
+  ellipse(ctx, -4.5, 2.5, 4, 2.25, m.boots)
+  ellipse(ctx, 5.5, 2.5, 4.25, 2.25, m.boots)
+  pathShape(ctx, [[-10, 5], [-7, 20], [7, 20], [10, 5]], m.green)
+  roundedRect(ctx, -8.5, 9.4, 17, 3.2, 1, m.dark)
+  roundedRect(ctx, -0.75, 8.9, 4.5, 4.2, 0.8, m.gold)
   ellipse(ctx, 0, 19, 9, 3, m.red)
-  circle(ctx, 0, 27, 8, m.skin)
-  face(ctx, 2, 25, m.skin)
-  ctx.fillStyle = m.red
-  ctx.beginPath(); ctx.moveTo(-7, 32); ctx.lineTo(0, 42); ctx.lineTo(7, 32); ctx.closePath(); ctx.fill()
-  circle(ctx, 0, 32, 2, m.gold)
+  ellipse(ctx, 9, 14, 3.75, 2.25, m.green)
+  circle(ctx, 12.5, 14, 2.6, m.red)
+
+  ctx.save(); ctx.translate(0.5, 27)
+  pathShape(ctx, [[-7, -1], [-13.5, 3], [-7, 3.5]], m.skin)
+  pathShape(ctx, [[7, -1], [13.5, 3], [7, 3.5]], m.skin)
+  ellipse(ctx, 0, 0, 9, 8.25, m.skin)
+  drawFace(ctx, -1.1, 5.6, 1.2, 2.0, -1.6, m.cheek, m.dark)
+  ctx.strokeStyle = m.dark; ctx.lineWidth = 1.3; ctx.lineCap = 'round'
+  ctx.beginPath(); ctx.moveTo(0, -2.8); ctx.quadraticCurveTo(2.5, -5.2, 5, -2.8); ctx.stroke()
+  ctx.beginPath(); ctx.moveTo(-8, 6); ctx.quadraticCurveTo(-2, 18, -10, 19); ctx.quadraticCurveTo(4, 15, 8, 6); ctx.closePath(); ctx.fillStyle = m.green; ctx.fill()
+  roundedRect(ctx, -8.5, 6.5, 17, 4, 2, m.red)
+  circle(ctx, -10.5, 19, 2.7, m.gold)
+  ctx.restore()
 }

@@ -40,8 +40,9 @@ async function openSettingsWindow() {
     const opened = await tauri.invoke('toggle_settings_window', { visible: true })
     settingsWindowOpen = Boolean(opened)
     if (settingsWindowOpen) showPanel.classList.add('hidden')
+    else showPanel.classList.remove('hidden')
   } catch {
-    showPanel.classList.add('hidden')
+    showPanel.classList.remove('hidden')
   }
 }
 
@@ -133,6 +134,15 @@ async function syncSceneHitTest(x, y) {
   void hitTest.set?.(shouldCapture)
 }
 
+showPanel.addEventListener('pointerenter', () => {
+  hitTest.current = true
+  void hitTest.set?.(true)
+})
+showPanel.addEventListener('pointerleave', () => {
+  hitTest.current = false
+  void hitTest.set?.(false)
+})
+
 function syncHitTest(x = 0, y = -1) {
   syncSceneHitTest(x, y)
 }
@@ -166,6 +176,8 @@ try {
   await listen('settings-window-closed', () => {
     settingsWindowOpen = false
     showPanel.classList.remove('hidden')
+    hitTest.current = false
+    void hitTest.set?.(false)
   })
   await listen('settings-config', (event) => {
     const patch = event.payload?.config

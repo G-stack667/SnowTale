@@ -4,6 +4,13 @@ use tauri::{
     Emitter, Manager, WebviewWindow,
 };
 
+#[cfg(target_os = "windows")]
+use windows::Win32::Foundation::HWND;
+#[cfg(target_os = "windows")]
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_LAYERED, WS_EX_TRANSPARENT,
+};
+
 const OVERLAY_LABEL: &str = "snowtale-overlay";
 const SETTINGS_LABEL: &str = "snowtale-settings";
 
@@ -12,29 +19,25 @@ fn overlay_window(app: &tauri::App) -> Option<WebviewWindow> {
 }
 
 #[cfg(target_os = "windows")]
+fn apply_transparent(hwnd: HWND, transparent: bool) -> tauri::Result<()> {
+    let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
+    let layered = WS_EX_LAYERED.0 as isize;
+    let transparent_style = WS_EX_TRANSPARENT.0 as isize;
+    let new_style = if transparent {
+        ex_style | layered | transparent_style
+    } else {
+        (ex_style | layered) & !transparent_style
+    };
+    unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new_style) };
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
 fn configure_windows_overlay(window: &WebviewWindow) -> tauri::Result<()> {
     window.set_skip_taskbar(true)?;
     window.set_decorations(false)?;
     window.set_always_on_top(true)?;
-
-    #[cfg(windows)]
-    {
-        use windows::Win32::UI::WindowsAndMessaging::{
-            GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_LAYERED, WS_EX_TRANSPARENT,
-        };
-
-        let hwnd = window.hwnd()?;
-        let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
-        let layered = WS_EX_LAYERED.0 as isize;
-        let transparent = WS_EX_TRANSPARENT.0 as isize;
-        // 与原 macOS 的 ignoresMouseEvents=true 对齐：默认整窗穿透；
-        // 仅当 Web 层判定命中伙伴/礼物/树/雪球或面板可见时，再通过命令解除穿透。
-        let new_style = ex_style | layered | transparent;
-        unsafe {
-            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new_style);
-        }
-    }
-
+    apply_transparent(window.hwnd()?, true)?;
     Ok(())
 }
 
@@ -62,25 +65,11 @@ fn toggle_settings_window(app: tauri::AppHandle, visible: bool) -> tauri::Result
         return Ok(false);
     };
     #[cfg(target_os = "windows")]
-    {
-        use windows::Win32::UI::WindowsAndMessaging::{
-            GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_TRANSPARENT,
-        };
-
-        let hwnd = window.hwnd()?;
-        let transparent = WS_EX_TRANSPARENT.0 as isize;
-        let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
-        let new_style = if visible {
-            ex_style & !transparent
-        } else {
-            ex_style | transparent
-        };
-        unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new_style) };
-    }
+    apply_transparent(window.hwnd()?, !visible)?;
 
     if visible {
-        let _ = window.show();
         let _ = window.set_ignore_cursor_events(false);
+        let _ = window.show();
         let _ = window.set_always_on_top(true);
         let _ = window.set_focus();
     } else {
@@ -102,20 +91,7 @@ fn settings_window_visible(app: tauri::AppHandle) -> tauri::Result<bool> {
 #[cfg(windows)]
 #[tauri::command]
 fn set_overlay_hit_test(window: tauri::WebviewWindow, hits: bool) -> tauri::Result<()> {
-    use windows::Win32::UI::WindowsAndMessaging::{
-        GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_TRANSPARENT,
-    };
-
-    let hwnd = window.hwnd()?;
-    let transparent = WS_EX_TRANSPARENT.0 as isize;
-    let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
-    let new_style = if hits {
-        ex_style & !transparent
-    } else {
-        ex_style | transparent
-    };
-    unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new_style) };
-    Ok(())
+    apply_transparent(window.hwnd()?, !hits)
 }
 
 #[cfg(not(windows))]
@@ -142,16 +118,8 @@ pub fn run() {
                 let _ = window.set_decorations(false);
                 let _ = window.set_always_on_top(true);
                 #[cfg(target_os = "windows")]
-                {
-                    use windows::Win32::UI::WindowsAndMessaging::{
-                        GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_TRANSPARENT,
-                    };
-
-                    if let Ok(hwnd) = window.hwnd() {
-                        let transparent = WS_EX_TRANSPARENT.0 as isize;
-                        let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
-                        unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex_style | transparent) };
-                    }
+                if let Ok(hwnd) = window.hwnd() {
+                    apply_transparent(hwnd, true)?;
                 }
                 let _ = window.hide();
             }
