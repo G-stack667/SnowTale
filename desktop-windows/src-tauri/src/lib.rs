@@ -1,4 +1,5 @@
 use std::fs;
+use std::io::{self, ErrorKind};
 use std::path::PathBuf;
 use tauri::{
     menu::{Menu, MenuItem},
@@ -74,9 +75,9 @@ fn settings_rect(window: &WebviewWindow) -> tauri::Result<(f64, f64, f64, f64)> 
 }
 
 #[tauri::command]
-fn toggle_pause(app: tauri::AppHandle) -> tauri::Result<bool> {
+fn toggle_pause(app: tauri::AppHandle) -> Result<bool, String> {
     let state = app.state::<std::sync::Mutex<bool>>();
-    let mut paused = state.lock().map_err(|_| anyhow::anyhow!("pause state lock failed"))?;
+    let mut paused = state.lock().map_err(|_| "pause state lock failed".to_string())?;
     *paused = !*paused;
     Ok(*paused)
 }
@@ -143,9 +144,9 @@ fn set_overlay_hit_test(_window: tauri::WebviewWindow, _hits: bool) -> tauri::Re
 }
 
 #[cfg(windows)]
-fn startup_shortcut_path() -> tauri::Result<PathBuf> {
+fn startup_shortcut_path() -> io::Result<PathBuf> {
     let Some(home) = std::env::var_os("USERPROFILE") else {
-        return Err(anyhow::anyhow!("USERPROFILE unavailable"));
+        return Err(io::Error::new(ErrorKind::InvalidInput, "USERPROFILE unavailable"));
     };
     let dir = PathBuf::from(home)
         .join("AppData")
@@ -191,12 +192,10 @@ fn close_screensaver(app: tauri::AppHandle) -> tauri::Result<()> {
 
 #[cfg(windows)]
 #[tauri::command]
-fn set_login(app: tauri::AppHandle, on: bool) -> tauri::Result<bool> {
+fn set_login(_app: tauri::AppHandle, on: bool) -> tauri::Result<bool> {
     let shortcut = startup_shortcut_path()?;
     if on {
-        let Some(exe) = app.env().current_exe()? else {
-            return Err(anyhow::anyhow!("current executable unavailable"));
-        };
+        let exe = std::env::current_exe()?;
         let script = format!(
             "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}'); $s.TargetPath='{}'; $s.WorkingDirectory='{}'; $s.Save()",
             shortcut.display(),
@@ -207,7 +206,7 @@ fn set_login(app: tauri::AppHandle, on: bool) -> tauri::Result<bool> {
             .args(["-NoProfile", "-NonInteractive", "-Command", &script])
             .status()?;
         if !shell.success() {
-            return Err(anyhow::anyhow!("startup shortcut creation failed"));
+            return Err(io::Error::new(ErrorKind::Other, "startup shortcut creation failed"));
         }
     } else if shortcut.exists() {
         fs::remove_file(&shortcut)?;
