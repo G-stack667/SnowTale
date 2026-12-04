@@ -93,7 +93,11 @@ export const Cfg = {
 
 const PERSIST_KEY = 'snowtale_windows_settings_v1'
 const persisted = loadPersisted()
-Object.assign(Cfg, persisted.settings || {})
+const persistedSettings = persisted.settings || {}
+for (const [key, value] of Object.entries(persistedSettings)) {
+  const descriptor = Object.getOwnPropertyDescriptor(Cfg, key)
+  if (!descriptor || descriptor.writable || descriptor.set) Cfg[key] = value
+}
 Cfg.buddyCounts = [0, 1, 2, 3, 4, 5].map((n) => Number(Cfg.buddyCounts[n] ?? 1))
 if (!Cfg.reindeerOptions.includes(Cfg.reindeerInterval / 60)) Cfg.reindeerInterval = Cfg.reindeerOptions[0] * 60
 if (!Cfg.sweepOptions.includes(Cfg.sweepInterval / 60)) Cfg.sweepInterval = Cfg.sweepOptions[0] * 60
