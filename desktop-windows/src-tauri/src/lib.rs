@@ -1,7 +1,7 @@
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconEvent},
-    Manager, WebviewWindow,
+    Emitter, Manager, WebviewWindow,
 };
 
 const OVERLAY_LABEL: &str = "snowtale-overlay";
@@ -12,16 +12,10 @@ fn overlay_window(app: &tauri::App) -> Option<WebviewWindow> {
 
 #[cfg(target_os = "windows")]
 fn configure_windows_overlay(window: &WebviewWindow) -> tauri::Result<()> {
-    use tauri::window::WindowLevel;
-
     window.set_skip_taskbar(true)?;
     window.set_decorations(false)?;
-    window.set_transparent(true)?;
     window.set_always_on_top(true)?;
-    window.set_window_level(WindowLevel::AlwaysOnTop)?;
 
-    // The snow layer itself will be click-through; the settings panel is a separate
-    // interactive surface rendered inside the webview.
     #[cfg(windows)]
     {
         use windows::Win32::Foundation::HWND;
@@ -29,7 +23,7 @@ fn configure_windows_overlay(window: &WebviewWindow) -> tauri::Result<()> {
             GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_LAYERED, WS_EX_TRANSPARENT,
         };
 
-        let hwnd = HWND(window.hwnd()?.0 as isize);
+        let hwnd = HWND(window.hwnd()?);
         let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
         let layered = WS_EX_LAYERED.0 as isize;
         let transparent = WS_EX_TRANSPARENT.0 as isize;
