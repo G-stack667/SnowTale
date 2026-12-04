@@ -28,6 +28,24 @@
         "focus": false
       },
       {
+        "label": "snowtale-screensaver",
+        "title": "SnowTale 圣诞屏保",
+        "width": 1280,
+        "height": 720,
+        "x": 0,
+        "y": 0,
+        "decorations": false,
+        "transparent": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "visible": false,
+        "acceptFirstMouse": true,
+        "url": "screensaver.html"
+      },
+      {
         "label": "snowtale-settings",
         "title": "SnowTale 设置",
         "width": 600,
@@ -43,7 +61,7 @@
         "focus": false,
         "visible": false,
         "acceptFirstMouse": true,
-        "url": "settings.html"
+        "url": "screensaver.html"
       }
     ],
     "trayIcon": {

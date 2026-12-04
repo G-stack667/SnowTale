@@ -4,11 +4,11 @@ const rnd = (a, b) => a + Math.random() * (b - a)
 const GROUND_PADDING = 56
 const quadratic = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c
 const giftSizes = [[18, 16], [21, 15], [16, 19], [20, 18]]
-const giftStyles = [
-  { box: '#db242e', lid: '#f0383d', ribbon: '#facd3d', dot: '#ffffff' },
-  { box: '#1c8047', lid: '#299e57', ribbon: '#e62e38', dot: '#facd66' },
-  { box: '#f5c247', lid: '#ffd761', ribbon: '#d61f2e', dot: '#ffffff' },
-  { box: '#f5f2eb', lid: '#e62938', ribbon: '#248f52', dot: '#e62938' },
+const giftThemes = [
+  ['#db242e', '#f0383d', '#facd3d', '#ffffff'],
+  ['#1c8047', '#299e57', '#e62e38', '#facd66'],
+  ['#f5c247', '#ffd761', '#d61f2e', '#ffffff'],
+  ['#f5f2eb', '#e62938', '#248f52', '#e62938'],
 ]
 
 export class GiftScene {
@@ -153,28 +153,29 @@ export class GiftScene {
 }
 
 export function drawGift(ctx, x, y, rot, styleIndex, scale = 1) {
-  const style = giftStyles[styleIndex % giftStyles.length]
+  const [box, lid, ribbon, dot] = giftThemes[styleIndex % giftThemes.length]
   const [w, h] = giftSizes[styleIndex % giftSizes.length]
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(rot)
   ctx.scale(scale, scale)
-  ctx.fillStyle = style.box
+  ctx.fillStyle = box
   ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 2.5); ctx.fill()
-  ctx.fillStyle = style.lid
+  ctx.fillStyle = lid
   ctx.beginPath(); ctx.roundRect(-(w + 2.4) / 2, h / 2 - 4.5, w + 2.4, 4.5, 1.5); ctx.fill()
-  ctx.fillStyle = style.dot
+  ctx.fillStyle = dot
   ctx.globalAlpha = 0.75
   for (const dx of [-w * 0.26, w * 0.26]) { ctx.beginPath(); ctx.arc(dx, -h * 0.14, 1.4, 0, Math.PI * 2); ctx.fill() }
   ctx.globalAlpha = 1
-  ctx.fillStyle = style.ribbon
+  ctx.fillStyle = ribbon
   ctx.fillRect(-1.8, -h / 2 - 1.2, 3.6, h + 2.4)
   ctx.fillRect(-(w + 1.8) / 2, -1.6, w + 1.8, 3.2)
+  const topY = h * 0.5 + 1.4
   ctx.save()
-  ctx.translate(-3.5, h / 2 + 2.6); ctx.rotate(0.35); ctx.beginPath(); ctx.ellipse(0, 0, 3.25, 2.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore()
+  ctx.translate(-3.5, topY + 1.2); ctx.rotate(0.35); ctx.beginPath(); ctx.ellipse(0, 0, 3.25, 2.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore()
   ctx.save()
-  ctx.translate(3.5, h / 2 + 2.6); ctx.rotate(-0.35); ctx.beginPath(); ctx.ellipse(0, 0, 3.25, 2.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore()
-  ctx.beginPath(); ctx.arc(0, h / 2 + 1.8, 2.0, 0, Math.PI * 2); ctx.fill()
+  ctx.translate(3.5, topY + 1.2); ctx.rotate(-0.35); ctx.beginPath(); ctx.ellipse(0, 0, 3.25, 2.1, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore()
+  ctx.beginPath(); ctx.arc(0, topY + 0.4, 2.0, 0, Math.PI * 2); ctx.fill()
   ctx.restore()
 }
 

@@ -16,7 +16,7 @@ export class GarlandScene {
     if (!Cfg.garlandsEnabled || this.width < 120) return
     const inset = 14
     const span = Math.max(40, this.width - inset * 2)
-    const swags = Math.max(2, Math.round(span / 112))
+    const swags = Math.max(2, Math.round(span / 148))
     const stepW = span / swags
     const palette = Cfg.garlandPalettes[Cfg.garlandPreset]
     let idx = 0
@@ -26,7 +26,7 @@ export class GarlandScene {
         const u = (k + 0.5) / 4
         this.bulbs.push({
           x: x0 + u * stepW,
-          y: 1 + 4 * u * (1 - u) * 11,
+          y: -1 - 4 * u * (1 - u) * 18,
           color: palette[idx % palette.length],
           phase: idx * 0.85,
         })
@@ -42,14 +42,14 @@ export class GarlandScene {
     ctx.lineWidth = 1.45
     ctx.lineCap = 'round'
     ctx.beginPath()
-    const swagCount = Math.max(2, Math.round((this.width - 28) / 112))
+    const swagCount = Math.max(2, Math.round((this.width - 28) / 148))
     const inset = 14
     const span = Math.max(40, this.width - inset * 2)
     for (let i = 0; i < swagCount; i += 1) {
       const x0 = inset + i * span / swagCount
       const x1 = x0 + span / swagCount
       const midX = (x0 + x1) / 2
-      const midY = -23
+      const midY = -1 - 18 * 2
       i === 0 ? ctx.moveTo(inset, -1) : ctx.lineTo(x0, -1)
       ctx.quadraticCurveTo(midX, midY, x1, -1)
     }
@@ -61,12 +61,16 @@ export class GarlandScene {
       const glow = Math.max(0.18, Math.min(1, (1 - amp) + amp * pulse))
       ctx.globalAlpha = glow
       ctx.fillStyle = bulb.color
-      ctx.beginPath(); ctx.arc(bulb.x, bulb.y + 5.2, 11 * (0.85 + 0.28 * pulse), 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(bulb.x, bulb.y - 5.2, 11 * (0.85 + 0.28 * pulse), 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#c7a857'
+      ctx.globalAlpha = 0.95
+      ctx.fillRect(bulb.x - 1.4, bulb.y - 2.7, 2.8, 2.4)
       ctx.globalAlpha = Math.min(1, 0.55 + 0.45 * glow)
-      ctx.beginPath(); ctx.ellipse(bulb.x, bulb.y + 5.5, 2.4, 3.4, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = bulb.color
+      ctx.beginPath(); ctx.ellipse(bulb.x, bulb.y - 5.5, 2.4, 3.4, 0, 0, Math.PI * 2); ctx.fill()
       ctx.fillStyle = '#ffffff'
       ctx.globalAlpha = 0.88
-      ctx.beginPath(); ctx.arc(bulb.x - 0.8, bulb.y + 6.8, 0.95, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(bulb.x - 0.8, bulb.y - 4.2, 0.95, 0, Math.PI * 2); ctx.fill()
     }
     ctx.globalAlpha = 1
   }
@@ -114,14 +118,54 @@ export class PlowScene {
     const style = Cfg.plowStyles[Cfg.plowStyle]
     const y = this.height - 28
     ctx.save(); ctx.translate(this.x, y); ctx.scale(this.direction, 1)
+    if (Cfg.plowStyle === 1) {
+      ctx.fillStyle = style.bedAccent; ctx.beginPath(); ctx.roundRect(-29, 17, 11, 10, 1.5); ctx.fill()
+      ctx.fillStyle = style.trim; ctx.fillRect(-25.75, 17, 2.5, 10)
+      ctx.fillStyle = style.trim; ctx.beginPath(); ctx.roundRect(-17, 18, 12, 12, 1.5); ctx.fill()
+      ctx.fillStyle = style.body; ctx.fillRect(-12.25, 18, 2.5, 12)
+    } else {
+      ctx.fillStyle = '#fafafa'
+      ctx.beginPath(); ctx.moveTo(-32, 24); ctx.quadraticCurveTo(-18, 31, -4, 24); ctx.closePath(); ctx.fill()
+    }
     ctx.fillStyle = style.body
-    ctx.beginPath(); ctx.roundRect(-44, -22, 72, 20, 6); ctx.fill()
-    ctx.fillStyle = style.cabin
-    ctx.beginPath(); ctx.roundRect(18, -34, 28, 24, 5); ctx.fill()
-    ctx.fillStyle = style.trim
-    ctx.beginPath(); ctx.moveTo(-44, -22); ctx.lineTo(-62, -4); ctx.lineTo(-44, -4); ctx.closePath(); ctx.fill()
-    ctx.fillStyle = '#20242e'
-    for (const wheelX of [-28, 14]) { ctx.beginPath(); ctx.arc(wheelX, -3, 9, 0, Math.PI * 2); ctx.fill() }
+    ctx.beginPath(); ctx.roundRect(-34, 8, 32, 16, 3.5); ctx.fill()
+    if (Cfg.plowStyle === 2) {
+      ctx.fillStyle = style.bedAccent
+      for (const sx of [-27, -19, -11]) { ctx.save(); ctx.translate(sx, 13); ctx.rotate(-0.38); ctx.beginPath(); ctx.roundRect(-1.75, -4.5, 3.5, 9, 1); ctx.fill(); ctx.restore() }
+      ctx.fillStyle = style.trim; ctx.beginPath(); ctx.roundRect(-34, 21.5, 32, 3, 1.5); ctx.fill()
+    } else if (Cfg.plowStyle === 1) {
+      ctx.fillStyle = style.trim; ctx.beginPath(); ctx.roundRect(-34, 14.5, 32, 3, 1.2); ctx.fill()
+      ctx.strokeStyle = style.bedAccent; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(-18, 16, 4.5, 0, Math.PI * 2); ctx.stroke()
+      ctx.fillStyle = style.body; ctx.beginPath(); ctx.arc(-18, 20, 1.3, 0, Math.PI * 2); ctx.fill()
+    } else if (Cfg.plowStyle === 3) {
+      ctx.fillStyle = style.trim; ctx.beginPath(); ctx.roundRect(-34, 14.5, 32, 3.5, 1.5); ctx.fill()
+      ctx.fillStyle = '#ffffff'; for (const sx of [-25, -18, -11]) { ctx.beginPath(); ctx.arc(sx, 16, 1.6, 0, Math.PI * 2); ctx.fill() }
+    } else {
+      ctx.fillStyle = style.bedAccent
+      for (const sx of [-27, -19, -11]) { ctx.save(); ctx.translate(sx, 13); ctx.rotate(-0.38); ctx.beginPath(); ctx.roundRect(-1.75, -4.5, 3.5, 9, 1); ctx.fill(); ctx.restore() }
+    }
+    ctx.fillStyle = style.body
+    ctx.beginPath(); ctx.roundRect(-1, 8, 24, 22, 4.5); ctx.fill()
+    ctx.fillStyle = style.trim; ctx.beginPath(); ctx.roundRect(-1, 27.2, 23, 3.5, 1.7); ctx.fill()
+    ctx.fillStyle = style.glass; ctx.beginPath(); ctx.roundRect(9, 17, 12, 10, 2); ctx.fill()
+    ctx.fillStyle = style.beacon
+    ctx.globalAlpha = 0.38; ctx.beginPath(); ctx.arc(12, 33.5, 6.5, 0, Math.PI * 2); ctx.fill()
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.roundRect(9.25, 30.4, 5.5, 4.2, 1.5); ctx.fill()
+    if (Cfg.plowStyle === 3) {
+      ctx.strokeStyle = style.trim; ctx.lineWidth = 3.2; ctx.lineCap = 'round'
+      ctx.beginPath(); ctx.moveTo(-35, 2); ctx.lineTo(24, 2); ctx.quadraticCurveTo(30, 2, 31, 8); ctx.stroke()
+      ctx.fillStyle = style.trim; for (const sx of [-20, 14]) { ctx.beginPath(); ctx.roundRect(sx - 1.5, 2, 3, 6, 1); ctx.fill() }
+    } else {
+      ctx.fillStyle = '#292e38'; ctx.beginPath(); ctx.roundRect(-34, 4.5, 60, 5, 2); ctx.fill()
+      for (const wheelX of [-20, 14]) {
+        ctx.fillStyle = '#1f2126'; ctx.beginPath(); ctx.arc(wheelX, 5.5, 5.5, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = '#9ea8b8'; ctx.beginPath(); ctx.arc(wheelX, 5.5, 2.3, 0, Math.PI * 2); ctx.fill()
+      }
+    }
+    ctx.fillStyle = style.bladeEdge
+    ctx.beginPath(); ctx.roundRect(21, 4.25, 14, 3.5, 1.5); ctx.fill()
+    ctx.fillStyle = style.blade
+    ctx.beginPath(); ctx.moveTo(32, 18); ctx.quadraticCurveTo(34, 7, 39, 0.5); ctx.lineTo(35, 0.5); ctx.quadraticCurveTo(31, 7, 29, 17); ctx.closePath(); ctx.fill()
     ctx.restore()
   }
 }
@@ -161,18 +205,75 @@ export class ReindeerScene {
     }
   }
 
+  drawDeer(ctx, x, y, scale, color, lead, phase) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale)
+    ctx.fillStyle = '#e6c28f'
+    ctx.beginPath(); ctx.moveTo(-31, 5); ctx.lineTo(-47, 13); ctx.lineTo(-42, -2); ctx.closePath(); ctx.fill()
+    ctx.fillStyle = color
+    ctx.beginPath(); ctx.ellipse(-2, 0, 33.5, 17, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#c28f59'
+    ctx.beginPath(); ctx.ellipse(1, -6, 21.5, 7, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.save(); ctx.translate(25, 4); ctx.rotate(-0.35)
+    ctx.fillStyle = '#e01f24'; ctx.beginPath(); ctx.roundRect(-5.5, -11, 11, 22, 4); ctx.fill(); ctx.restore()
+    ctx.fillStyle = '#f5bd38'; ctx.beginPath(); ctx.arc(31, -5, 3.4, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = color; ctx.beginPath(); ctx.ellipse(35, 11, 13.5, 15.5, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#e6c28f'; ctx.beginPath(); ctx.ellipse(50, 5, 12.5, 7, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.beginPath(); ctx.ellipse(28, 24, 4.5, 7, 0, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#3d1f0f'; ctx.beginPath(); ctx.arc(42, 15, 2.1, 0, Math.PI * 2); ctx.fill()
+    for (const baseX of [29, 41]) {
+      ctx.save(); ctx.translate(baseX, 23); ctx.rotate(0.12)
+      ctx.fillStyle = '#3d1f0f'; ctx.beginPath(); ctx.roundRect(-1.5, 0, 3, 24, 1.5); ctx.fill()
+      ctx.restore()
+    }
+    if (lead) {
+      ctx.globalAlpha = 0.28; ctx.fillStyle = '#e01f24'; ctx.beginPath(); ctx.arc(63, 6, 8, 0, Math.PI * 2); ctx.fill()
+      ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(63, 6, 4.4, 0, Math.PI * 2); ctx.fill()
+    } else {
+      ctx.fillStyle = '#572e17'; ctx.beginPath(); ctx.arc(62, 6, 2.8, 0, Math.PI * 2); ctx.fill()
+    }
+    ctx.fillStyle = color
+    for (const legX of [-24, -9, 9, 24]) { ctx.beginPath(); ctx.roundRect(legX - 2.5, -21, 5, 26, 2); ctx.fill() }
+    ctx.restore()
+  }
+
   draw(ctx) {
     if (!this.active) return
-    ctx.save(); ctx.translate(this.x, this.y)
-    ctx.strokeStyle = '#94572e'; ctx.lineWidth = 4
-    ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(20, 0); ctx.stroke()
-    ctx.fillStyle = '#94572e'
-    ctx.beginPath(); ctx.ellipse(0, -6, 20, 10, 0, 0, Math.PI * 2); ctx.fill()
-    ctx.fillStyle = '#3dc766'; ctx.fillRect(-8, -14, 16, 4)
+    const specs = Cfg.santaWithReindeer
+      ? [[12, -2, 0.82, '#572e17', false, 0.10], [34, 9, 0.78, '#68381c', false, 0.04], [84, 4, 0.76, '#572e17', false, 0.12], [128, 15, 0.74, '#7a4521', true, 0]]
+      : [[15, 0, 0.82, '#572e17', false, 0.08], [78, 13, 0.72, '#7a4521', true, 0]]
+    const bounce = Math.sin(this.x * 0.04) * 4
+    ctx.save(); ctx.translate(this.x, this.y + bounce)
+    ctx.strokeStyle = '#f5bd38'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'
+    for (const [px, py, scale] of specs) {
+      ctx.beginPath(); ctx.moveTo(-46, 12); ctx.quadraticCurveTo((px - 46) / 2, py - 6, px + 28 * scale, py + 8 * scale); ctx.stroke()
+    }
+    for (const spec of specs) this.drawDeer(ctx, ...spec)
     if (Cfg.santaWithReindeer) {
-      ctx.fillStyle = '#d92638'
-      ctx.beginPath(); ctx.arc(2, -22, 8, 0, Math.PI * 2); ctx.fill()
-      ctx.fillStyle = '#fff3e6'; ctx.fillRect(-4, -18, 12, 4)
+      ctx.fillStyle = '#8f5c2e'
+      ctx.beginPath(); ctx.ellipse(-102, 18, 17, 17, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#1f7a40'; ctx.beginPath(); ctx.roundRect(-115.5, 24, 15, 14, 2); ctx.fill()
+      ctx.fillStyle = '#f5bd38'; ctx.fillRect(-108, 24, 4, 14)
+      ctx.fillStyle = '#e6c28f'; ctx.beginPath(); ctx.roundRect(-101, 21, 14, 16, 2); ctx.fill()
+      ctx.fillStyle = '#e01f24'; ctx.fillRect(-94, 21, 4, 16)
+    }
+    ctx.fillStyle = '#e01f24'
+    ctx.beginPath(); ctx.moveTo(-130, 12); ctx.quadraticCurveTo(-88, 4, -44, 10); ctx.quadraticCurveTo(-36, -8, -34, -19); ctx.lineTo(-116, -19); ctx.quadraticCurveTo(-129, -4, -130, 12); ctx.closePath(); ctx.fill()
+    ctx.fillStyle = '#f5bd38'; ctx.beginPath(); ctx.roundRect(-129, 6.25, 86, 5.5, 2.8); ctx.fill()
+    ctx.save(); ctx.translate(-124, 22); ctx.rotate(-0.14)
+    ctx.fillStyle = '#a81419'; ctx.beginPath(); ctx.roundRect(-5.5, -28, 11, 56, 5.5); ctx.fill(); ctx.restore()
+    ctx.strokeStyle = '#f5bd38'; ctx.lineWidth = 5; ctx.lineCap = 'round'
+    ctx.beginPath(); ctx.moveTo(-132, -31); ctx.bezierCurveTo(-112, -38, -64, -38, -42, -31); ctx.quadraticCurveTo(-22, -32, -24, -14); ctx.stroke()
+    if (Cfg.santaWithReindeer) {
+      ctx.save(); ctx.translate(-66, 20)
+      ctx.fillStyle = '#e01f24'; ctx.beginPath(); ctx.ellipse(-1, -2, 16, 15, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(1.25, -14, 5.5, 24, 2.5); ctx.fill()
+      ctx.beginPath(); ctx.ellipse(0, 10, 12, 4, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#1a1a1a'; ctx.beginPath(); ctx.roundRect(-15, -8.75, 28, 5.5, 2); ctx.fill()
+      ctx.fillStyle = '#f5bd38'; ctx.beginPath(); ctx.roundRect(0.25, -9.25, 7.5, 6.5, 1.2); ctx.fill()
+      ctx.fillStyle = '#fdd1b8'; ctx.beginPath(); ctx.arc(1, 16, 10.5, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(1, 22, 8, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#e01f24'; ctx.beginPath(); ctx.moveTo(-8, 22); ctx.lineTo(8, 22); ctx.lineTo(1, 34); ctx.closePath(); ctx.fill()
+      ctx.restore()
     }
     ctx.restore()
   }
@@ -197,12 +298,12 @@ export class TreeScene {
     const groundMode = Cfg.christmasTreePlacement === 1 || Cfg.christmasTreePlacement === 2
     const trees = []
     if (dockMode) {
-      trees.push({ x: this.width * 0.12, y: this.height - 22, scale: 0.84, baseScale: 0.84, onDock: true, anchorFrac: 0.03, phase: 0, gifts: [], tapTime: -99, shake: 0 })
-      trees.push({ x: this.width * 0.88, y: this.height - 22, scale: 0.84, baseScale: 0.84, onDock: true, anchorFrac: 0.97, phase: 1.7, gifts: [], tapTime: -99, shake: 0 })
+      trees.push({ x: Math.max(20, this.width * 0.03), y: this.height - 22, scale: 0.84, baseScale: 0.84, onDock: true, anchorFrac: 0.03, phase: 0, gifts: [], tapTime: -99, shake: 0 })
+      trees.push({ x: Math.min(this.width - 20, this.width * 0.97), y: this.height - 22, scale: 0.84, baseScale: 0.84, onDock: true, anchorFrac: 0.97, phase: 1.7, gifts: [], tapTime: -99, shake: 0 })
     }
     if (groundMode) {
-      trees.push({ x: Math.min(92, this.width * 0.12), y: this.height - 18, scale: 1.12, baseScale: 1.12, onDock: false, anchorFrac: 0.12, phase: 0.8, gifts: [], tapTime: -99, shake: 0 })
-      trees.push({ x: this.width - Math.min(92, this.width * 0.12), y: this.height - 18, scale: 1.12, baseScale: 1.12, onDock: false, anchorFrac: 0.88, phase: 2.5, gifts: [], tapTime: -99, shake: 0 })
+      trees.push({ x: Math.min(92, this.width * 0.12), y: 2, scale: 1.12, baseScale: 1.12, onDock: false, anchorFrac: 0.12, phase: 0.8, gifts: [], tapTime: -99, shake: 0 })
+      trees.push({ x: this.width - Math.min(92, this.width * 0.12), y: 2, scale: 1.12, baseScale: 1.12, onDock: false, anchorFrac: 0.88, phase: 2.5, gifts: [], tapTime: -99, shake: 0 })
     }
     this.trees = trees
   }
@@ -294,16 +395,16 @@ function drawTree(ctx, tree, time) {
   ctx.save(); ctx.translate(tree.x, tree.y); ctx.rotate(wobble); ctx.scale(s, s)
 
   ctx.fillStyle = '#704021'
-  ctx.beginPath(); ctx.roundRect(-5.5, 0, 11, 14, 2); ctx.fill()
+  ctx.beginPath(); ctx.roundRect(-5.5, 7, 11, 14, 2); ctx.fill()
 
   ctx.fillStyle = '#db333d'
-  ctx.beginPath(); ctx.roundRect(-20.5, -0.5, 11, 9.5, 1.5); ctx.fill()
+  ctx.beginPath(); ctx.roundRect(-20.5, 5, 11, 9.5, 1.5); ctx.fill()
   ctx.fillStyle = '#facd47'
-  ctx.fillRect(-15.9, -0.5, 2.2, 9.5)
+  ctx.fillRect(-15.9, 5, 2.2, 9.5)
   ctx.fillStyle = '#248047'
-  ctx.beginPath(); ctx.roundRect(9, -1, 10, 8.6, 1.5); ctx.fill()
+  ctx.beginPath(); ctx.roundRect(9, 4.5, 10, 8.6, 1.5); ctx.fill()
   ctx.fillStyle = '#facd47'
-  ctx.fillRect(13.9, -1, 2.2, 8.6)
+  ctx.fillRect(13.9, 4.5, 2.2, 8.6)
 
   const tiers = [
     { bottom: 11, top: 38, halfW: 28, color: '#145c33' },

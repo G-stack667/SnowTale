@@ -47,6 +47,11 @@
             </div>
             <div id="track-title" class="track-title">未选择曲目</div>
             <div id="track-sub" class="track-subtitle"></div>
+            <div id="stat-row" class="stat-row">
+              <span>❄️ <strong id="stat-flakes">0</strong></span>
+              <span>⛄ <strong id="stat-snowmen">0</strong></span>
+              <span>🚜 <strong id="stat-plows">0</strong></span>
+            </div>
             <div id="track-list" class="track-list"></div>
             <div class="controls-row">
               <button type="button" id="prev-track" class="round-btn">⏮</button>
@@ -171,7 +176,7 @@
 
       <footer class="footer">
         <button type="button" class="pill mint dot" data-bind="saveBattery">🍃 省电模式</button>
-        <button type="button" class="pill mint dot" data-action="toggle-login">⏻ 开机自启</button>
+        <button type="button" class="pill mint dot" data-action="toggle-login" data-bind="loginAtStartup">⏻ 开机自启</button>
         <button type="button" class="pill violet" data-action="screensaver">🎄 圣诞屏保</button>
         <button type="button" id="idle-cycle" class="pill cyan dot">⏱ 关</button>
         <span class="spacer"></span>

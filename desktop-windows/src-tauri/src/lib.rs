@@ -1,3 +1,5 @@
+use std::fs;
+use std::path::PathBuf;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconEvent},
@@ -13,6 +15,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 const OVERLAY_LABEL: &str = "snowtale-overlay";
 const SETTINGS_LABEL: &str = "snowtale-settings";
+const SCREENSAVER_LABEL: &str = "snowtale-screensaver";
 
 fn overlay_window(app: &tauri::App) -> Option<WebviewWindow> {
     app.get_webview_window(OVERLAY_LABEL)
@@ -23,11 +26,14 @@ fn apply_transparent(hwnd: HWND, transparent: bool) -> tauri::Result<()> {
     let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
     let layered = WS_EX_LAYERED.0 as isize;
     let transparent_style = WS_EX_TRANSPARENT.0 as isize;
-    let new_style = if transparent {
+    let mut new_style = if transparent {
         ex_style | layered | transparent_style
     } else {
         (ex_style | layered) & !transparent_style
     };
+    if !transparent {
+        new_style &= !WS_EX_LAYERED.0 as isize;
+    }
     unsafe { SetWindowLongPtrW(hwnd, GWL_EXSTYLE, new_style) };
     Ok(())
 }
@@ -41,9 +47,30 @@ fn configure_windows_overlay(window: &WebviewWindow) -> tauri::Result<()> {
     Ok(())
 }
 
+#[cfg(target_os = "windows")]
+fn configure_windows_settings(window: &WebviewWindow) -> tauri::Result<()> {
+    window.set_skip_taskbar(true)?;
+    window.set_decorations(false)?;
+    window.set_always_on_top(true)?;
+    window.set_ignore_cursor_events(true)?;
+    Ok(())
+}
+
 #[cfg(not(target_os = "windows"))]
 fn configure_windows_overlay(_window: &WebviewWindow) -> tauri::Result<()> {
     Ok(())
+}
+
+#[cfg(not(target_os = "windows"))]
+fn configure_windows_settings(_window: &WebviewWindow) -> tauri::Result<()> {
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn settings_rect(window: &WebviewWindow) -> tauri::Result<(f64, f64, f64, f64)> {
+    let size = window.outer_size()?.to_logical::<f64>(window.scale_factor()?);
+    let pos = window.outer_position()?.to_logical::<f64>(window.scale_factor()?);
+    Ok((pos.x, pos.y, size.width, size.height))
 }
 
 #[tauri::command]
@@ -64,16 +91,17 @@ fn toggle_settings_window(app: tauri::AppHandle, visible: bool) -> tauri::Result
     let Some(window) = app.get_webview_window(SETTINGS_LABEL) else {
         return Ok(false);
     };
-    #[cfg(target_os = "windows")]
-    apply_transparent(window.hwnd()?, !visible)?;
-
     if visible {
+        #[cfg(target_os = "windows")]
+        apply_transparent(window.hwnd()?, false)?;
         let _ = window.set_ignore_cursor_events(false);
         let _ = window.show();
         let _ = window.set_always_on_top(true);
         let _ = window.set_focus();
     } else {
         let _ = window.set_ignore_cursor_events(true);
+        #[cfg(target_os = "windows")]
+        apply_transparent(window.hwnd()?, true)?;
         let _ = window.hide();
         let _ = window.emit("settings-window-closed", ());
     }
@@ -88,6 +116,20 @@ fn settings_window_visible(app: tauri::AppHandle) -> tauri::Result<bool> {
     Ok(window.is_visible().unwrap_or(false))
 }
 
+#[tauri::command]
+fn settings_window_rect(app: tauri::AppHandle) -> tauri::Result<Option<(f64, f64, f64, f64)>> {
+    let Some(window) = app.get_webview_window(SETTINGS_LABEL) else {
+        return Ok(None);
+    };
+    if !window.is_visible().unwrap_or(false) {
+        return Ok(None);
+    }
+    #[cfg(target_os = "windows")]
+    return settings_rect(&window).map(Some);
+    #[cfg(not(target_os = "windows"))]
+    Ok(None)
+}
+
 #[cfg(windows)]
 #[tauri::command]
 fn set_overlay_hit_test(window: tauri::WebviewWindow, hits: bool) -> tauri::Result<()> {
@@ -98,6 +140,85 @@ fn set_overlay_hit_test(window: tauri::WebviewWindow, hits: bool) -> tauri::Resu
 #[tauri::command]
 fn set_overlay_hit_test(_window: tauri::WebviewWindow, _hits: bool) -> tauri::Result<()> {
     Ok(())
+}
+
+#[cfg(windows)]
+fn startup_shortcut_path() -> tauri::Result<PathBuf> {
+    let Some(home) = std::env::var_os("USERPROFILE") else {
+        return Err(anyhow::anyhow!("USERPROFILE unavailable"));
+    };
+    let dir = PathBuf::from(home)
+        .join("AppData")
+        .join("Roaming")
+        .join("Microsoft")
+        .join("Windows")
+        .join("Start Menu")
+        .join("Programs")
+        .join("Startup");
+    fs::create_dir_all(&dir)?;
+    Ok(dir.join("SnowTale.lnk"))
+}
+
+#[cfg(windows)]
+#[tauri::command]
+fn login_enabled() -> tauri::Result<bool> {
+    Ok(startup_shortcut_path()?.exists())
+}
+
+#[cfg(not(windows))]
+#[tauri::command]
+fn login_enabled() -> tauri::Result<bool> {
+    Ok(false)
+}
+
+#[tauri::command]
+fn start_screensaver(app: tauri::AppHandle) -> tauri::Result<bool> {
+    let Some(window) = app.get_webview_window(SCREENSAVER_LABEL) else {
+        return Ok(false);
+    };
+    let _ = window.show();
+    let _ = window.set_always_on_top(true);
+    Ok(true)
+}
+
+#[tauri::command]
+fn close_screensaver(app: tauri::AppHandle) -> tauri::Result<()> {
+    if let Some(window) = app.get_webview_window(SCREENSAVER_LABEL) {
+        let _ = window.hide();
+    }
+    Ok(())
+}
+
+#[cfg(windows)]
+#[tauri::command]
+fn set_login(app: tauri::AppHandle, on: bool) -> tauri::Result<bool> {
+    let shortcut = startup_shortcut_path()?;
+    if on {
+        let Some(exe) = app.env().current_exe()? else {
+            return Err(anyhow::anyhow!("current executable unavailable"));
+        };
+        let script = format!(
+            "$s=(New-Object -ComObject WScript.Shell).CreateShortcut('{}'); $s.TargetPath='{}'; $s.WorkingDirectory='{}'; $s.Save()",
+            shortcut.display(),
+            exe.display(),
+            exe.parent().map(|p| p.display().to_string()).unwrap_or_default()
+        );
+        let shell = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+            .status()?;
+        if !shell.success() {
+            return Err(anyhow::anyhow!("startup shortcut creation failed"));
+        }
+    } else if shortcut.exists() {
+        fs::remove_file(&shortcut)?;
+    }
+    Ok(shortcut.exists())
+}
+
+#[cfg(not(windows))]
+#[tauri::command]
+fn set_login(_app: tauri::AppHandle, _on: bool) -> tauri::Result<bool> {
+    Ok(false)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -114,13 +235,10 @@ pub fn run() {
                 }
             }
             if let Some(window) = app.get_webview_window(SETTINGS_LABEL) {
-                let _ = window.set_skip_taskbar(true);
-                let _ = window.set_decorations(false);
-                let _ = window.set_always_on_top(true);
-                #[cfg(target_os = "windows")]
-                if let Ok(hwnd) = window.hwnd() {
-                    apply_transparent(hwnd, true)?;
-                }
+                configure_windows_settings(&window)?;
+                let _ = window.hide();
+            }
+            if let Some(window) = app.get_webview_window(SCREENSAVER_LABEL) {
                 let _ = window.hide();
             }
 
@@ -156,7 +274,7 @@ pub fn run() {
             "quit" => app.exit(0),
             _ => {}
         })
-        .invoke_handler(tauri::generate_handler![toggle_pause, quit_app, set_overlay_hit_test, toggle_settings_window, settings_window_visible])
+        .invoke_handler(tauri::generate_handler![toggle_pause, quit_app, set_overlay_hit_test, toggle_settings_window, settings_window_visible, settings_window_rect, login_enabled, set_login, start_screensaver, close_screensaver])
         .run(tauri::generate_context!())
         .expect("error while running SnowTale Windows app");
 }

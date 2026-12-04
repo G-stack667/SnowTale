@@ -100,7 +100,7 @@ window.addEventListener('pointerup', (event) => {
   balls.pointerUp()
 })
 
-const hitTest = { tauri: false, set: null, current: false, settingsOpen: false, settingsVisible: async () => false }
+const hitTest = { tauri: false, set: null, current: false, settingsOpen: false, settingsVisible: async () => false, settingsRect: async () => null }
 let settingsWindowOpen = false
 
 async function setupHitTest() {
@@ -109,25 +109,38 @@ async function setupHitTest() {
     hitTest.tauri = true
     hitTest.set = (hits) => tauri.invoke('set_overlay_hit_test', { hits })
     hitTest.settingsVisible = async () => Boolean(await tauri.invoke('settings_window_visible'))
+    hitTest.settingsRect = async () => tauri.invoke('settings_window_rect')
   } catch {
     hitTest.tauri = false
   }
 }
 
 function hitSceneObject(x, y) {
-  if (buddies.buddies.some((b) => Math.hypot(b.x - x, b.y - y) < 30)) return true
+  if (buddies.buddies.some((b) => {
+    const cx = b.attachedWall !== 0 ? (b.attachedWall < 0 ? b.x + 22 : b.x - 22) : b.x
+    const cy = b.attachedWall !== 0 ? b.y : b.y + 22
+    return Math.hypot(cx - x, cy - y) <= 34
+  })) return true
   if (trees.trees.some((tree) => Math.abs(x - tree.x) <= 28 * tree.scale && y >= tree.y - 76 * tree.scale && y <= tree.y + 8)) return true
   if (gifts.gifts.some((g) => Math.hypot(g.x - x, g.y - y) <= 22)) return true
   if (balls.balls.some((ball) => Math.hypot(ball.x - x, ball.y - y) < ball.r + 8)) return true
   return false
 }
 
+function pointOverSettingsRect(x, y, rect) {
+  if (!rect) return false
+  const [rx, ry, rw, rh] = rect
+  return x >= rx && x <= rx + rw && y >= ry && y <= ry + rh
+}
+
 async function syncSceneHitTest(x, y) {
   if (!hitTest.tauri) return
   const showOpen = !showPanel.classList.contains('hidden')
   const settingsOpen = await hitTest.settingsVisible()
+  const rect = settingsOpen ? await hitTest.settingsRect() : null
   const overShowPanel = showOpen && pointOverShowPanel(x, y)
-  const shouldCapture = overShowPanel || settingsOpen || hitSceneObject(x, y)
+  const overSettings = settingsOpen && pointOverSettingsRect(x, y, rect)
+  const shouldCapture = overShowPanel || overSettings || hitSceneObject(x, y)
   hitTest.settingsOpen = settingsOpen
   if (shouldCapture === hitTest.current) return
   hitTest.current = shouldCapture
@@ -160,6 +173,13 @@ function handleSceneAction(action) {
     case 'shake-windows': if (!Cfg.snowOnWindows) return; field.syncCount(); break
     case 'snow-burst': if (!Cfg.snowOnDock) return; for (let i = 0; i < 120; i += 1) field.flakes.push(field.createFlake(false)); break
     case 'sweep-now': plows.start(); break
+    case 'start-screensaver': {
+      try {
+        const tauri = await import('@tauri-apps/api/core')
+        await tauri.invoke('start_screensaver')
+      } catch { /* browser preview */ }
+      break
+    }
     case 'build-snowman': balls.spawnAt(window.innerWidth * 0.35, 60); balls.spawnAt(window.innerWidth * 0.5, 40); balls.spawnAt(window.innerWidth * 0.65, 60); break
     case 'summon-santa': reindeer.start(); if (Cfg.jingle) { void playSantaArrival(); void playJingle() } break
     case 'fly-reindeer': reindeer.start(); break

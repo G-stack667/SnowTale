@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SnowTale 圣诞屏保</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body class="screensaver-body">
+    <img id="sa-bg" src="../assets/screensaver_bg.jpg" alt="" />
+    <canvas id="sa-canvas" aria-hidden="true"></canvas>
+    <div id="sa-clock" class="sa-clock">
+      <div id="sa-date" class="sa-date"></div>
+      <div id="sa-time" class="sa-time"></div>
+      <div id="sa-pill" class="sa-pill"></div>
+      <div id="sa-music" class="sa-music"></div>
+    </div>
+    <div id="sa-hint" class="sa-hint">移动鼠标或按任意键返回桌面 · SnowTale</div>
+    <script type="module" src="./screensaver-app.js"></script>
+  </body>
+</html>

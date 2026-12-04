@@ -4,7 +4,7 @@ export class HolidayPlayer {
   constructor() {
     this.tracks = Cfg.builtInTracks.map((track, index) => ({
       ...track,
-      url: `../assets-music/${encodeURIComponent(track.file)}`,
+      url: `assets-music/${encodeURIComponent(track.file)}`,
       isBuiltIn: true,
       index,
     }))

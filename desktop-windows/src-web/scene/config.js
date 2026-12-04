@@ -59,20 +59,20 @@ export const Cfg = {
     { id: 'puppy', label: '小狗', emoji: '🐶', speed: 46, fur: '#fafafa', shade: '#e3eaf7', warm: '#edcfad', red: '#e02938', green: '#299e57', gold: '#facd42', dark: '#1f1f1f', cheek: '#ff9eb3', white: '#fdfdff' },
     { id: 'penguin', label: '企鹅', emoji: '🐧', speed: 38, navy: '#24365c', white: '#fdfdff', orange: '#fa9424', red: '#e02938', gold: '#facd42', dark: '#1f1f1f', cheek: '#ff9eb3' },
     { id: 'reindeer', label: '麋鹿', emoji: '🦌', speed: 48, caramel: '#94572e', cream: '#edd1a8', antler: '#ebc76b', red: '#e02938', green: '#299e57', gold: '#facd42', dark: '#1f1f1f', cheek: '#ff9eb3' },
-    { id: 'gingerbread', label: '姜饼人', emoji: '🧁', speed: 44, cookie: '#b86e36', icing: '#fdfdff', red: '#e0313f', green: '#299e57', dark: '#1f1f1f', cheek: '#ff9eb3', white: '#fff3e6' },
+    { id: 'gingerbread', label: '姜饼人', emoji: '🧁', speed: 44, cookie: '#b86e36', icing: '#fdfdff', red: '#e02938', green: '#299e57', dark: '#1f1f1f', cheek: '#ff9eb3', white: '#fff3e6' },
     { id: 'polarBear', label: '北极熊', emoji: '🐻‍❄️', speed: 40, fur: '#fafbff', shade: '#d9e8f7', red: '#e02938', green: '#299e57', gold: '#facd42', dark: '#1f1f1f', cheek: '#ff9eb3' },
     { id: 'elf', label: '小精灵', emoji: '🧝', speed: 52, skin: '#ffd9bd', boots: '#5c331f', green: '#299e57', red: '#e02938', gold: '#facd42', dark: '#1f1f1f', cheek: '#ff9eb3' },
   ],
 
   plowStyles: [
-    { body: '#f4b824', cabin: '#4b3b20', trim: '#2f2b22', label: '经典黄' },
-    { body: '#d92638', cabin: '#5c1620', trim: '#fff3e6', label: '圣诞红' },
-    { body: '#f2c79b', cabin: '#8a4b26', trim: '#e0313f', label: '姜饼糖' },
-    { body: '#bfe8ff', cabin: '#3f7d9a', trim: '#ffffff', label: '冰晶雪' },
+    { body: '#fac224', trim: '#d99914', bedAccent: '#292e38', beacon: '#ff7314', glass: '#a8d6fa', blade: '#c2ccd9', bladeEdge: '#858f9e', label: '经典黄' },
+    { body: '#db2933', trim: '#f5c73d', bedAccent: '#248a4d', beacon: '#ffdc47', glass: '#b8e6ff', blade: '#f0cc5c', bladeEdge: '#b88524', label: '圣诞红' },
+    { body: '#bd7038', trim: '#fcf7f0', bedAccent: '#e63847', beacon: '#ff759e', glass: '#c2ebfa', blade: '#fbf2eb', bladeEdge: '#e03847', label: '姜饼糖' },
+    { body: '#52b8f5', trim: '#dbeeff', bedAccent: '#337acb', beacon: '#aeefff', glass: '#e6faff', blade: '#d1effa', bladeEdge: '#6bb8eb', label: '冰晶雪' },
   ],
 
   garlandPalettes: [
-    ['#ff3d38', '#ffc747', '#3dc766', '#5cb8ff'],
+    ['#ff3d38', '#ffc747', '#3dc766', '#ffe6ad'],
     ['#ffdb8f', '#ffb84d', '#ffedc7'],
     ['#9ee0ff', '#57b2ff', '#effaff'],
     ['#ff4d85', '#52ebb8', '#ffb3d9', '#faf6ff'],

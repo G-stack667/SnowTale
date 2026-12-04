@@ -39,8 +39,8 @@ export class SnowballScene {
   }
 
   makeSpecks() {
-    return Array.from({ length: 30 }, () => ({
-      dx: Math.random() * 2 - 1, dy: Math.random() * 2 - 1, d: 3 + Math.random() * 5, o: 0.25 + Math.random() * 0.3,
+    return Array.from({ length: 16 }, () => ({
+      dx: Math.random() * 2 - 1, dy: Math.random() * 2 - 1, d: 1.2 + Math.random() * 2.2, o: 0.22 + Math.random() * 0.28,
     }))
   }
 
@@ -151,10 +151,10 @@ export class SnowballScene {
     for (const ball of this.balls) {
       ctx.fillStyle = 'rgba(255,255,255,0.92)'
       ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill()
-      const ballGrad = ctx.createRadialGradient(ball.x - ball.r * 0.12, ball.y - ball.r * 0.12, ball.r * 0.1, ball.x, ball.y, ball.r)
+      const ballGrad = ctx.createRadialGradient(ball.x - ball.r * 0.22, ball.y - ball.r * 0.22, ball.r * 0.08, ball.x, ball.y, ball.r)
       ballGrad.addColorStop(0, '#ffffff')
-      ballGrad.addColorStop(0.55, '#f0f5ff')
-      ballGrad.addColorStop(1, '#aebfdf')
+      ballGrad.addColorStop(0.58, '#f4f8ff')
+      ballGrad.addColorStop(1, '#c6d5ee')
       ctx.fillStyle = ballGrad
       ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill()
       for (const speck of ball.specks) {
@@ -172,7 +172,7 @@ function drawSnowman(ctx, snowman) {
   const bodyR = snowman.bodyR || 14
   const R = snowman.headR || 10
   const bodyY = -B
-  const headY = bodyY - bodyR - R * 0.82
+  const headY = bodyY - bodyR - R
   const red = '#d1292e'
   const hatDark = '#242424'
   const brown = '#6b4729'
@@ -216,9 +216,9 @@ function drawSnowman(ctx, snowman) {
   ctx.save(); ctx.translate(R * 0.3, headY - R * 1.55); ctx.rotate(-0.15); ctx.beginPath(); ctx.roundRect(0, 0, R * 0.28, R * 0.7, R * 0.08); ctx.fill(); ctx.restore()
 
   ctx.fillStyle = hatDark
-  ctx.beginPath(); ctx.roundRect(-R * 0.775, headY + R * 0.88, R * 1.55, Math.max(2.2, R * 0.22), R * 0.08); ctx.fill()
-  ctx.beginPath(); ctx.roundRect(-R * 0.5, headY + R * 0.96, R, R * 0.85, R * 0.1); ctx.fill()
+  ctx.beginPath(); ctx.roundRect(-R * 0.775, headY + R * 0.77, R * 1.55, Math.max(2.2, R * 0.22), R * 0.08); ctx.fill()
+  ctx.beginPath(); ctx.roundRect(-R * 0.5, headY + R * 0.89, R, R * 0.85, R * 0.1); ctx.fill()
   ctx.fillStyle = red
-  ctx.beginPath(); ctx.roundRect(-R * 0.51, headY + R * 1.03, R * 1.02, Math.max(1.6, R * 0.18), 0); ctx.fill()
+  ctx.beginPath(); ctx.roundRect(-R * 0.51, headY + R * 0.94, R * 1.02, Math.max(1.6, R * 0.18), 0); ctx.fill()
   ctx.restore()
 }

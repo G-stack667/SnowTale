@@ -1,10 +1,11 @@
-import { Cfg, saveSettings } from './scene/config.js'
+import { Cfg, Stats, saveSettings } from './scene/config.js'
 import { HolidayPlayer, playJingle, playSantaArrival } from './audio/player.js'
 
 const $ = (selector) => document.querySelector(selector)
 const $$ = (selector) => [...document.querySelectorAll(selector)]
 
 const player = new HolidayPlayer()
+let loginEnabled = false
 
 async function invoke(command, payload = {}) {
   try {
@@ -100,7 +101,7 @@ function adjustBuddy(index, delta) {
 function refreshBindings() {
   $$('[data-bind]').forEach((el) => {
     const key = el.dataset.bind
-    const active = Boolean(Cfg[key])
+    const active = key === 'loginAtStartup' ? loginEnabled : Boolean(Cfg[key])
     el.classList.toggle('active', active)
     el.classList.toggle('on', active)
     if (el.matches('.switch')) el.setAttribute('aria-pressed', String(active))
@@ -123,6 +124,15 @@ function updateIdleLabel() {
   idle.classList.toggle('active', Cfg.screensaverIdleSeconds > 0)
 }
 
+function refreshStats() {
+  const flakes = $('#stat-flakes')
+  const snowmen = $('#stat-snowmen')
+  const trips = $('#stat-plows')
+  if (flakes) flakes.textContent = Stats.flakesToday.toLocaleString()
+  if (snowmen) snowmen.textContent = Stats.snowmenBuilt.toLocaleString()
+  if (trips) trips.textContent = Stats.plowTrips.toLocaleString()
+}
+
 function renderTrackList() {
   const list = $('#track-list')
   if (!list) return
@@ -139,14 +149,20 @@ function renderTrackList() {
   $('#track-title').textContent = current.title
   $('#track-sub').textContent = current.subtitle
   $('#play-track').textContent = player.isPlaying ? '⏸' : '▶'
+  Cfg.musicTitle = current.title
+  saveSettings()
 }
 
-function runAction(action) {
+async function runAction(action) {
   switch (action) {
-    case 'toggle-login': alert('Windows 开机自启：打包后将通过 Tauri 启动项写入当前用户登录目录；当前预览版仅记录开关状态。'); break
+    case 'toggle-login': {
+      loginEnabled = await invoke('set_login', { on: !loginEnabled }) ?? false
+      refreshBindings()
+      break
+    }
     case 'music-credits': alert('曲目：Kevin MacLeod · CC-BY 4.0，内置五首圣诞音乐。'); break
     case 'import-music': $('#local-music').click(); break
-    case 'screensaver': alert('圣诞屏保预览：当前覆盖窗口已置顶显示；完整全屏屏保将在后续 Windows 会话层补齐。'); break
+    case 'screensaver': await invoke('start_screensaver'); break
     case 'summon-santa':
       if (Cfg.jingle) { void playSantaArrival(); void playJingle() }
       void broadcastAction(action)
@@ -159,7 +175,7 @@ function bindSliders() {
   const sliders = [
     ['flake-count', 'targetFlakes', 'flake-count-value', (v) => Cfg.targetFlakes = Number(v)],
     ['flake-size', 'flakeSizeScale', 'flake-size-value', (v) => Cfg.flakeSizeScale = Number(v)],
-    ['wind', 'windBias', 'wind-value', (v) => Cfg.windBias = Number(v) * 100],
+    ['wind', 'windBias', 'wind-value', (v) => Cfg.windBias = Number(v)],
     ['drift', 'driftDepth', 'drift-value', (v) => Cfg.driftDepth = Number(v)],
     ['plow-speed', 'plowSpeedScale', 'plow-speed-value', (v) => Cfg.plowSpeedScale = Number(v)],
     ['twinkle', 'garlandTwinkle', 'twinkle-value', (v) => Cfg.garlandTwinkle = Number(v)],
@@ -207,7 +223,10 @@ function bindActions() {
 
 bindSliders()
 bindActions()
+void invoke('login_enabled').then((enabled) => { loginEnabled = Boolean(enabled); refreshBindings() })
 renderOptions()
+refreshStats()
+setInterval(refreshStats, 500)
 renderBuddyChips()
 refreshBindings()
 updateIdleLabel()
