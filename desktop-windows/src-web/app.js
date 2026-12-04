@@ -19,6 +19,7 @@ const trees = new TreeScene(window.innerWidth, window.innerHeight)
 const balls = new SnowballScene(window.innerWidth, window.innerHeight)
 const gifts = new GiftScene(window.innerWidth, window.innerHeight)
 const effects = new ParticleScene(window.innerWidth, window.innerHeight)
+let paused = false
 
 buddies.onTossBall = (ball) => {
   if (ball.snowmanPart) balls.addStackedPart(ball)
@@ -191,7 +192,7 @@ function handleSceneAction(action) {
 
 try {
   const { listen } = await import('@tauri-apps/api/event')
-  await listen('toggle-pause', () => field.togglePause())
+  await listen('toggle-pause', () => { paused = field.togglePause() })
   await listen('settings-action', (event) => handleSceneAction(event.payload?.action))
   await listen('settings-window-closed', () => {
     settingsWindowOpen = false
@@ -218,24 +219,26 @@ function render(delta, time) {
   ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
   garlands.draw(ctx, time, false)
   trees.draw(ctx, time)
-  buddies.update(delta, time, effects, { gifts: gifts.gifts, trees: trees.trees, balls: balls.balls, snowmen: balls.snowmen })
+  if (!paused) {
+    buddies.update(delta, time, effects, { gifts: gifts.gifts, trees: trees.trees, balls: balls.balls, snowmen: balls.snowmen })
+    balls.update(delta, { trees: trees.trees, buddies: buddies.buddies }, effects, { snowmen: balls.snowmen })
+    balls.updateSnowmen(delta)
+    const pileRatio = Math.min(1, field.flakes.length / Cfg.targetFlakes)
+    plows.maybeSweep(time, Cfg.autoClear && Cfg.snowOnDock ? pileRatio : 0)
+    plows.update(delta)
+    reindeer.maybeFly(time)
+    reindeer.update(delta)
+    reindeer.maybeDropGifts(delta / 1000, gifts)
+    trees.update(delta, time)
+    gifts.update(delta, trees, buddies)
+    effects.meteor(delta, Cfg.saveBattery)
+    effects.update(delta)
+  }
   buddies.draw(ctx)
-  balls.update(delta, { trees: trees.trees, buddies: buddies.buddies }, effects, { snowmen: balls.snowmen })
-  balls.updateSnowmen(delta)
   balls.draw(ctx)
-  const pileRatio = Math.min(1, field.flakes.length / Cfg.targetFlakes)
-  plows.maybeSweep(time, Cfg.autoClear && Cfg.snowOnDock ? pileRatio : 0)
-  plows.update(delta)
   plows.draw(ctx)
-  reindeer.maybeFly(time)
-  reindeer.update(delta)
-  reindeer.maybeDropGifts(delta / 1000, gifts)
   reindeer.draw(ctx)
-  trees.update(delta, time)
-  gifts.update(delta, trees, buddies)
   gifts.draw(ctx)
-  effects.meteor(delta, Cfg.saveBattery)
-  effects.update(delta)
   effects.draw(ctx)
 }
 

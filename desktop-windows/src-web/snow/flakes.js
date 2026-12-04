@@ -131,7 +131,7 @@ export class SnowField {
       flake.phase += dt * flake.swayFreq
       const sway = Math.sin(time * flake.swayFreq + flake.phase) * flake.swayAmp
       flake.x += (wind * flake.windFactor + sway) * dt
-      flake.y -= flake.speed * dt
+      flake.y += flake.speed * dt
       if (flake.sparkle) flake.rotation += dt * 0.5
       const surface = this.groundSurface(flake.x)
       if (flake.y <= surface) {
@@ -142,7 +142,7 @@ export class SnowField {
       }
       if (flake.x < -40) flake.x += this.width + 80
       if (flake.x > this.width + 40) flake.x -= this.width + 80
-      if (flake.y < -20) Object.assign(flake, this.createFlake())
+      if (flake.y > this.height + 20) Object.assign(flake, this.createFlake())
     }
     this.relaxGround()
   }

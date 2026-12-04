@@ -6,6 +6,7 @@ const $$ = (selector) => [...document.querySelectorAll(selector)]
 
 const player = new HolidayPlayer()
 let loginEnabled = false
+let paused = false
 
 async function invoke(command, payload = {}) {
   try {
@@ -133,6 +134,17 @@ function refreshStats() {
   if (trips) trips.textContent = Stats.plowTrips.toLocaleString()
 }
 
+function updatePauseState() {
+  const pauseButton = $('#pause-panel')
+  const statusLabel = $('#status-label')
+  if (pauseButton) {
+    pauseButton.textContent = paused ? '▶ 继续' : '⏸ 暂停'
+    pauseButton.classList.toggle('mint', paused)
+    pauseButton.classList.toggle('red', !paused)
+  }
+  if (statusLabel) statusLabel.textContent = paused ? '已暂停' : '正在飘雪'
+}
+
 function renderTrackList() {
   const list = $('#track-list')
   if (!list) return
@@ -158,6 +170,15 @@ async function runAction(action) {
     case 'toggle-login': {
       loginEnabled = await invoke('set_login', { on: !loginEnabled }) ?? false
       refreshBindings()
+      break
+    }
+    case 'toggle-pause': {
+      paused = await invoke('toggle_pause') ?? false
+      updatePauseState()
+      break
+    }
+    case 'quit-app': {
+      await invoke('quit_app')
       break
     }
     case 'music-credits': alert('曲目：Kevin MacLeod · CC-BY 4.0，内置五首圣诞音乐。'); break
@@ -224,8 +245,10 @@ function bindActions() {
 bindSliders()
 bindActions()
 void invoke('login_enabled').then((enabled) => { loginEnabled = Boolean(enabled); refreshBindings() })
+void invoke('pause_state').then((state) => { paused = Boolean(state); updatePauseState() })
 renderOptions()
 refreshStats()
+updatePauseState()
 setInterval(refreshStats, 500)
 renderBuddyChips()
 refreshBindings()

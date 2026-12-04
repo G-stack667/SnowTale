@@ -79,12 +79,23 @@ fn toggle_pause(app: tauri::AppHandle) -> Result<bool, String> {
     let state = app.state::<std::sync::Mutex<bool>>();
     let mut paused = state.lock().map_err(|_| "pause state lock failed".to_string())?;
     *paused = !*paused;
-    Ok(*paused)
+    let result = *paused;
+    if let Some(window) = app.get_webview_window(OVERLAY_LABEL) {
+        let _ = window.emit("toggle-pause", ());
+    }
+    Ok(result)
 }
 
 #[tauri::command]
 fn quit_app(app: tauri::AppHandle) {
     app.exit(0);
+}
+
+#[tauri::command]
+fn pause_state(app: tauri::AppHandle) -> Result<bool, String> {
+    let state = app.state::<std::sync::Mutex<bool>>();
+    let paused = state.lock().map_err(|_| "pause state lock failed".to_string())?;
+    Ok(*paused)
 }
 
 #[tauri::command]
@@ -277,7 +288,7 @@ pub fn run() {
             "quit" => app.exit(0),
             _ => {}
         })
-        .invoke_handler(tauri::generate_handler![toggle_pause, quit_app, set_overlay_hit_test, toggle_settings_window, settings_window_visible, settings_window_rect, login_enabled, set_login, start_screensaver, close_screensaver])
+        .invoke_handler(tauri::generate_handler![toggle_pause, pause_state, quit_app, set_overlay_hit_test, toggle_settings_window, settings_window_visible, settings_window_rect, login_enabled, set_login, start_screensaver, close_screensaver])
         .run(tauri::generate_context!())
         .expect("error while running SnowTale Windows app");
 }

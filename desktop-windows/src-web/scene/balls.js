@@ -39,8 +39,8 @@ export class SnowballScene {
   }
 
   makeSpecks() {
-    return Array.from({ length: 16 }, () => ({
-      dx: Math.random() * 2 - 1, dy: Math.random() * 2 - 1, d: 1.2 + Math.random() * 2.2, o: 0.22 + Math.random() * 0.28,
+    return Array.from({ length: 30 }, () => ({
+      dx: Math.random() * 2 - 1, dy: Math.random() * 2 - 1, d: 3 + Math.random() * 5, o: 0.25 + Math.random() * 0.30,
     }))
   }
 
@@ -159,7 +159,7 @@ export class SnowballScene {
       ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill()
       for (const speck of ball.specks) {
         ctx.fillStyle = `rgba(168,186,222,${speck.o})`
-        ctx.beginPath(); ctx.arc(ball.x + speck.dx * ball.r * 0.72, ball.y + speck.dy * ball.r * 0.72, speck.d / 12, 0, Math.PI * 2); ctx.fill()
+        ctx.beginPath(); ctx.arc(ball.x + speck.dx * ball.r * 0.72, ball.y + speck.dy * ball.r * 0.72, speck.d / 16, 0, Math.PI * 2); ctx.fill()
       }
     }
     for (const snowman of this.snowmen ?? []) drawSnowman(ctx, snowman)
@@ -171,7 +171,8 @@ function drawSnowman(ctx, snowman) {
   const B = snowman.baseR || 19
   const bodyR = snowman.bodyR || 14
   const R = snowman.headR || 10
-  const bodyY = -B
+  const baseY = -B
+  const bodyY = baseY - B - bodyR
   const headY = bodyY - bodyR - R
   const red = '#d1292e'
   const hatDark = '#242424'
@@ -179,7 +180,8 @@ function drawSnowman(ctx, snowman) {
   ctx.save()
   ctx.translate(snowman.x + wobble, snowman.y)
   ctx.fillStyle = 'rgba(255,255,255,0.95)'
-  ctx.beginPath(); ctx.arc(0, bodyY, B, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.arc(0, baseY, B, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.arc(0, bodyY, bodyR, 0, Math.PI * 2); ctx.fill()
   ctx.beginPath(); ctx.arc(0, headY, R, 0, Math.PI * 2); ctx.fill()
 
   ctx.fillStyle = '#141414'

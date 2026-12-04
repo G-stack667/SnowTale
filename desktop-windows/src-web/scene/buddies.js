@@ -149,7 +149,7 @@ export class BuddyScene {
       buddy.tapCount = 0
       effects.firework(buddy.x, buddy.y + 52)
       for (const peer of this.buddies) {
-        if (peer.vy <= 1) { peer.vy = 240; peer.falling = true }
+        if (peer.vy >= -1) { peer.vy = -240; peer.falling = true }
         effects.burst(peer.x, peer.y + 26, { hearts: true })
       }
       return
@@ -157,12 +157,12 @@ export class BuddyScene {
     buddy.reaction = (buddy.reaction + 1) % 3
     buddy.timer = 0.7
     if (buddy.reaction === 0) {
-      if (buddy.vy <= 1) { buddy.vy = 260; buddy.falling = true }
+      if (buddy.vy >= -1) { buddy.vy = -260; buddy.falling = true }
       effects.burst(buddy.x, buddy.y + 26, { hearts: true })
     } else if (buddy.reaction === 1) {
       effects.burst(buddy.x, buddy.y + 14, { hearts: false, count: 10 })
     } else {
-      if (buddy.vy <= 1) { buddy.vy = 195; buddy.falling = true }
+      if (buddy.vy >= -1) { buddy.vy = -195; buddy.falling = true }
       this.tossBall(buddy)
       effects.burst(buddy.x, buddy.y + 28, { hearts: true })
     }
@@ -192,7 +192,7 @@ export class BuddyScene {
   tossBall(buddy) {
     buddy.dir = buddy.dir || 1
     const targetX = buddy.x + buddy.dir * rnd(130, 240)
-    if (this.onTossBall) this.onTossBall({ x: buddy.x + buddy.dir * 14, y: buddy.y + 18, vx: buddy.dir * rnd(150, 240), vy: rnd(190, 270), shooter: buddy, r: rnd(7, 10.5) })
+    if (this.onTossBall) this.onTossBall({ x: buddy.x + buddy.dir * 14, y: buddy.y - 18, vx: buddy.dir * rnd(150, 240), vy: -rnd(190, 270), shooter: buddy, r: rnd(7, 10.5) })
     buddy.tossTarget = targetX
   }
 
@@ -206,9 +206,9 @@ export class BuddyScene {
       const flightT = Math.max(0.55, Math.min(0.95, Math.abs(dx) / 480 + 0.28))
       this.onTossBall({
         x: buddy.x + buddy.dir * 26,
-        y: buddy.y + 11,
+        y: buddy.y - 11,
         vx: dx / flightT,
-        vy: (target.y - buddy.y - 11 + 0.5 * Cfg.gravity * flightT * flightT) / flightT,
+        vy: (target.y - buddy.y + 11 - 0.5 * Cfg.gravity * flightT * flightT) / flightT,
         shooter: buddy,
         r: 10.5,
       })
@@ -277,7 +277,7 @@ export class BuddyScene {
         if (nearTree) {
           buddy.treeCooldown = rnd(9, 15)
           buddy.dir = nearTree.x >= buddy.x ? 1 : -1
-          if (buddy.vy <= 1) { buddy.vy = 150; buddy.falling = true }
+          if (buddy.vy >= -1) { buddy.vy = -150; buddy.falling = true }
           if (nearTree.onDock && Math.random() < 0.22) nearTree.falling = true
           nearTree.shake = 0.45
           effects.burst(nearTree.x, nearTree.y - 34 * nearTree.scale, { hearts: true })
@@ -289,7 +289,7 @@ export class BuddyScene {
         if (nearSnowman) {
           buddy.snowmanCooldown = rnd(10, 16)
           buddy.dir = nearSnowman.x >= buddy.x ? 1 : -1
-          if (buddy.vy <= 1) { buddy.vy = 170; buddy.falling = true }
+          if (buddy.vy >= -1) { buddy.vy = -170; buddy.falling = true }
           nearSnowman.wobble = 0.5
           effects.burst((buddy.x + nearSnowman.x) / 2, buddy.y + 34, { hearts: true })
         }
@@ -305,8 +305,8 @@ export class BuddyScene {
           effects.burst((buddy.x + other.x) / 2, buddy.y + 32, { hearts: true })
           if (Cfg.snowballsEnabled && Math.random() < 0.5) this.tossBall(buddy)
           else {
-            if (buddy.vy <= 1) { buddy.vy = 140; buddy.falling = true }
-            if (other.vy <= 1) { other.vy = 140; other.falling = true }
+            if (buddy.vy >= -1) { buddy.vy = -140; buddy.falling = true }
+            if (other.vy >= -1) { other.vy = -140; other.falling = true }
           }
         }
       }
@@ -337,7 +337,7 @@ export class BuddyScene {
           buddy.attachedWall = 0
           buddy.falling = true
           buddy.vx = side < 0 ? 90 : -90
-          buddy.vy = 80
+          buddy.vy = -80
           buddy.action = 'fall'
         }
         continue
@@ -345,11 +345,11 @@ export class BuddyScene {
 
       if (buddy.falling) {
         buddy.vx *= Math.pow(0.985, dt * 60)
-        if (buddy.y > this.height - 52 && buddy.vy > 0) {
-          buddy.y = this.height - 52
+        if (buddy.y < 52 && buddy.vy < 0) {
+          buddy.y = 52
           buddy.vy = -buddy.vy * 0.45
         }
-        buddy.vy -= Cfg.gravity * 0.72 * dt
+        buddy.vy += Cfg.gravity * 0.72 * dt
         buddy.x += buddy.vx * dt
         buddy.y += buddy.vy * dt
         if (buddy.y >= ground) {
@@ -364,7 +364,7 @@ export class BuddyScene {
           effects.burst(buddy.x, buddy.y + 38, { hearts: false, count: 10 })
         }
         if (buddy.parachute) {
-          buddy.vy += (-72 - buddy.vy) * Math.min(1, dt * 6.5)
+          buddy.vy += (72 - buddy.vy) * Math.min(1, dt * 6.5)
           buddy.vx += (Cfg.windBias * 44 - buddy.vx * 0.85) * dt
         }
         if (buddy.y > 75 && ((buddy.x <= 18 && buddy.vx < -35) || (buddy.x >= this.width - 18 && buddy.vx > 35))) {
@@ -431,7 +431,7 @@ function drawBuddy(ctx, buddy) {
   if (buddy.parachute) drawParachute(ctx, buddy.dir)
   ctx.rotate(buddy.bodyRotation || 0)
   ctx.scale(buddy.dir, buddy.squash || 1)
-  ctx.scale(1.24, 1.24)
+  ctx.scale(1.24, -1.24)
   const m = buddy.meta
 
   if (buddy.kind === 0) drawPuppy(ctx, m)
@@ -676,7 +676,7 @@ function drawElf(ctx, m) {
   ctx.strokeStyle = m.dark; ctx.lineWidth = 1.3; ctx.lineCap = 'round'
   ctx.beginPath(); ctx.moveTo(0, -2.8); ctx.quadraticCurveTo(2.5, -5.2, 5, -2.8); ctx.stroke()
   ctx.beginPath(); ctx.moveTo(-8, 6); ctx.quadraticCurveTo(-2, 18, -10, 19); ctx.quadraticCurveTo(4, 15, 8, 6); ctx.closePath(); ctx.fillStyle = m.green; ctx.fill()
-  roundedRect(ctx, -8.5, 6.5, 17, 4, 2, m.red)
+  roundedRect(ctx, -8.5, 4.5, 17, 4, 2, m.red)
   circle(ctx, -10.5, 19, 2.7, m.gold)
   ctx.restore()
 }

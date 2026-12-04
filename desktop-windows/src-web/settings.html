@@ -8,12 +8,20 @@
   </head>
   <body>
     <section id="settings-panel" class="panel panel-window" aria-label="SnowTale 设置面板">
-      <header class="panel-header">
+      <header class="panel-header hero-header">
         <div class="title-block">
-          <div class="panel-title">❄︎ SnowTale</div>
-          <div class="panel-subtitle">Windows 桌面飘雪 · 圣诞伙伴与装饰</div>
+          <div class="panel-title">🎄 SnowTale</div>
+          <div class="status-line"><span class="status-dot"></span><span id="status-label">正在飘雪</span></div>
         </div>
-        <button id="hide-panel" type="button" class="icon-btn" title="收起面板">✕</button>
+        <div id="stat-row" class="stat-row">
+          <span>❄️ <strong id="stat-flakes">0</strong></span>
+          <span>⛄ <strong id="stat-snowmen">0</strong></span>
+          <span>🚜 <strong id="stat-plows">0</strong></span>
+        </div>
+        <span class="spacer"></span>
+        <button id="pause-panel" type="button" class="pill red" data-action="toggle-pause">⏸ 暂停</button>
+        <button id="hide-panel" type="button" class="icon-btn" title="收起面板">◀</button>
+        <button id="quit-panel" type="button" class="icon-btn" title="退出 SnowTale">✖</button>
       </header>
 
       <div class="pair-grid">
@@ -47,11 +55,6 @@
             </div>
             <div id="track-title" class="track-title">未选择曲目</div>
             <div id="track-sub" class="track-subtitle"></div>
-            <div id="stat-row" class="stat-row">
-              <span>❄️ <strong id="stat-flakes">0</strong></span>
-              <span>⛄ <strong id="stat-snowmen">0</strong></span>
-              <span>🚜 <strong id="stat-plows">0</strong></span>
-            </div>
             <div id="track-list" class="track-list"></div>
             <div class="controls-row">
               <button type="button" id="prev-track" class="round-btn">⏮</button>

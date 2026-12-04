@@ -63,9 +63,12 @@ html, body {
   width: min(600px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
 }
-.panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.panel-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 10px; }
+.hero-header { flex-wrap: wrap; }
 .panel-title { font-size: 19px; font-weight: 800; letter-spacing: 0.02em; }
 .panel-subtitle { margin-top: 2px; color: var(--sub); font-size: 12px; }
+.status-line { display: flex; align-items: center; gap: 5px; margin-top: 2px; color: var(--sub); font-size: 10px; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint, #52ebb8); box-shadow: 0 0 8px rgba(82, 235, 184, 0.6); }
 .icon-btn { width: 32px; height: 32px; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--text); cursor: pointer; }
 
 .pair-grid {

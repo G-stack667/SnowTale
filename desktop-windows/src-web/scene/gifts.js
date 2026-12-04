@@ -94,7 +94,7 @@ export class GiftScene {
         if (buddy && !buddy.rushingGift && Math.random() < 0.02) buddy.rushingGift = g
       }
       if (!g.resting) {
-        g.vy -= Cfg.gravity * 0.34 * dt
+        g.vy += Cfg.gravity * 0.34 * dt
         g.vx += Cfg.windBias * 28 * dt
         g.x += g.vx * dt
         g.y += g.vy * dt
