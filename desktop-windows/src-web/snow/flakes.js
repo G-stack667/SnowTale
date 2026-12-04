@@ -43,6 +43,10 @@ export class SnowField {
     if (this.flakes.length > target) this.flakes.length = target
   }
 
+  applyBatterySaver() {
+    this.syncCount()
+  }
+
   createFlake(anywhere = false) {
     const layer = LAYERS[Math.floor(Math.random() * LAYERS.length)]
     const size = rnd(...layer.size) * Cfg.flakeSizeScale

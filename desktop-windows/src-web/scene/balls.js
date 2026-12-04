@@ -67,6 +67,7 @@ export class SnowballScene {
       ball.vy += Cfg.gravity * dt
       ball.x += ball.vx * dt
       ball.y += ball.vy * dt
+      ball.r = Math.min(Cfg.ballMaxRadius, ball.r + dt * 0.35)
       const ground = this.height - 20
       if (ball.y + ball.r >= ground) {
         ball.y = ground - ball.r
@@ -121,8 +122,10 @@ export class SnowballScene {
     const stacked = this.balls.filter((ball) => Math.abs(ball.y + ball.r - ground) < 5).sort((a, b) => a.x - b.x)
     for (let i = 0; i < stacked.length - 2; i += 1) {
       const [a, b, c] = [stacked[i], stacked[i + 1], stacked[i + 2]]
+      const sizes = [a.r, b.r, c.r]
+      const sizeOk = Math.max(...sizes) <= Math.min(...sizes) * 1.45
       const close = Math.hypot(a.x - b.x, a.y - b.y) < 25 && Math.hypot(b.x - c.x, b.y - c.y) < 25
-      if (close) {
+      if (sizeOk && close) {
         this.balls = this.balls.filter((ball) => ball !== a && ball !== b && ball !== c)
         this.snowmen.push({ x: b.x, y: ground, age: 0, wobble: 0, scarf: Math.floor(Math.random() * 3) })
         Stats.addSnowman()

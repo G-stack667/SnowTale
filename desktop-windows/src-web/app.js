@@ -1,4 +1,4 @@
-import { Cfg, Stats } from './scene/config.js'
+import { Cfg, Stats, saveSettings } from './scene/config.js'
 import { SnowField } from './snow/flakes.js'
 import { BuddyScene } from './scene/buddies.js'
 import { GarlandScene, PlowScene, ReindeerScene, TreeScene } from './scene/decorations.js'
@@ -57,7 +57,9 @@ function toggleBinding(key) {
   if (key === 'dockBuddyEnabled') buddies.spawn()
   if (key === 'christmasTreesEnabled') trees.sync()
   if (key === 'garlandsEnabled') garlands.rebuild()
-  if (key === 'snowballsEnabled') balls.balls = []
+  if (key === 'snowballsEnabled') { balls.balls = []; balls.snowmen = [] }
+  if (key === 'saveBattery') field.applyBatterySaver()
+  saveSettings()
   refreshBindings()
 }
 
@@ -128,11 +130,11 @@ function optionPills(selector, values, selected, onPick) {
 }
 
 function renderOptions() {
-  optionPills('#reindeer-intervals', Cfg.reindeerOptions.map((m) => `${m}分`), Cfg.reindeerOptions.indexOf(Cfg.reindeerInterval), (i) => { Cfg.reindeerInterval = Cfg.reindeerOptions[i]; renderOptions() })
-  optionPills('#tree-placement', ['Dock', '底部', '全部'], Cfg.christmasTreePlacement, (i) => { Cfg.christmasTreePlacement = i; trees.sync(); renderOptions() })
-  optionPills('#sweep-intervals', Cfg.sweepOptions.map((m) => `${m}分`), Cfg.sweepOptions.indexOf(Cfg.sweepInterval / 60), (i) => { Cfg.sweepInterval = Cfg.sweepOptions[i] * 60; renderOptions() })
-  optionPills('#plow-styles', Cfg.plowStyles.map((s) => s.label), Cfg.plowStyle, (i) => { Cfg.plowStyle = i; renderOptions() })
-  optionPills('#garland-presets', ['经典', '暖光', '冰晶', '糖果'], Cfg.garlandPreset, (i) => { Cfg.garlandPreset = i; garlands.rebuild(); renderOptions() })
+  optionPills('#reindeer-intervals', Cfg.reindeerOptions.map((m) => `${m}分`), Cfg.reindeerOptions.indexOf(Cfg.reindeerInterval / 60), (i) => { Cfg.reindeerInterval = Cfg.reindeerOptions[i] * 60; saveSettings(); renderOptions() })
+  optionPills('#tree-placement', ['Dock', '底部', '全部'], Cfg.christmasTreePlacement, (i) => { Cfg.christmasTreePlacement = i; trees.sync(); saveSettings(); renderOptions() })
+  optionPills('#sweep-intervals', Cfg.sweepOptions.map((m) => `${m}分`), Cfg.sweepOptions.indexOf(Cfg.sweepInterval / 60), (i) => { Cfg.sweepInterval = Cfg.sweepOptions[i] * 60; saveSettings(); renderOptions() })
+  optionPills('#plow-styles', Cfg.plowStyles.map((s) => s.label), Cfg.plowStyle, (i) => { Cfg.plowStyle = i; saveSettings(); renderOptions() })
+  optionPills('#garland-presets', ['经典', '暖光', '冰晶', '糖果'], Cfg.garlandPreset, (i) => { Cfg.garlandPreset = i; garlands.rebuild(); saveSettings(); renderOptions() })
 }
 
 function renderBuddyChips() {
@@ -154,6 +156,7 @@ function adjustBuddy(index, delta) {
   Cfg.buddyCounts[index] = Math.max(0, Math.min(3, (Cfg.buddyCounts[index] ?? 1) + delta))
   buddies.spawn()
   renderBuddyChips()
+  saveSettings()
 }
 
 function bindActions() {
@@ -163,11 +166,11 @@ function bindActions() {
 
 function runAction(action) {
   switch (action) {
-    case 'shake-windows': field.syncCount(); break
-    case 'snow-burst': for (let i = 0; i < 120; i += 1) field.flakes.push(field.createFlake(false)); break
+    case 'shake-windows': if (!Cfg.snowOnWindows) return; field.syncCount(); break
+    case 'snow-burst': if (!Cfg.snowOnDock) return; for (let i = 0; i < 120; i += 1) field.flakes.push(field.createFlake(false)); break
     case 'sweep-now': plows.start(); break
     case 'build-snowman': balls.spawnAt(window.innerWidth * 0.35, 60); balls.spawnAt(window.innerWidth * 0.5, 40); balls.spawnAt(window.innerWidth * 0.65, 60); break
-    case 'summon-santa': reindeer.start(); if (Cfg.jingle) playSantaArrival(); break
+    case 'summon-santa': reindeer.start(); if (Cfg.jingle) { playSantaArrival(); playJingle() } break
     case 'fly-reindeer': reindeer.start(); break
     case 'add-tree': trees.addTree(); break
     case 'clear-trees': trees.clear(); break
@@ -181,6 +184,7 @@ function runAction(action) {
 
 function resize() {
   field.resize()
+  field.applyBatterySaver()
   buddies.resize(window.innerWidth, window.innerHeight)
   garlands.resize(window.innerWidth)
   plows.resize(window.innerWidth, window.innerHeight)
@@ -233,6 +237,7 @@ function updateIdleLabel() {
 $('#idle-cycle').addEventListener('click', () => {
   const idx = Cfg.screensaverOptions.indexOf(Cfg.screensaverIdleSeconds)
   Cfg.screensaverIdleSeconds = Cfg.screensaverOptions[(idx + 1) % Cfg.screensaverOptions.length]
+  saveSettings()
   updateIdleLabel()
 })
 
@@ -262,7 +267,8 @@ function render(delta, time) {
   balls.update(delta, { trees: trees.trees, buddies: buddies.buddies }, effects, { snowmen: balls.snowmen })
   balls.updateSnowmen(delta)
   balls.draw(ctx)
-  plows.maybeSweep(time)
+  const pileRatio = Math.min(1, field.flakes.length / Cfg.targetFlakes)
+  plows.maybeSweep(time, Cfg.autoClear && Cfg.snowOnDock ? pileRatio : 0)
   plows.update(delta)
   plows.draw(ctx)
   reindeer.maybeFly(time)

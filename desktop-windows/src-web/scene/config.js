@@ -83,6 +83,28 @@ export const Cfg = {
   ],
 }
 
+const PERSIST_KEY = 'snowtale_windows_settings_v1'
+const persisted = loadPersisted()
+Object.assign(Cfg, persisted.settings || {})
+Cfg.buddyCounts = [0, 1, 2, 3, 4, 5].map((n) => Number(Cfg.buddyCounts[n] ?? 1))
+if (!Cfg.reindeerOptions.includes(Cfg.reindeerInterval / 60)) Cfg.reindeerInterval *= 60
+
+export function saveSettings() {
+  const { buddies, plowStyles, garlandPalettes, reindeerOptions, sweepOptions, screensaverOptions, builtInTracks, ...settings } = Cfg
+  try {
+    localStorage.setItem(PERSIST_KEY, JSON.stringify({ settings, savedAt: Date.now() }))
+  } catch { /* browser preview */ }
+}
+
+function loadPersisted() {
+  try {
+    const raw = localStorage.getItem(PERSIST_KEY)
+    return raw ? JSON.parse(raw) : { settings: {} }
+  } catch {
+    return { settings: {} }
+  }
+}
+
 export const Stats = {
   flakesToday: 0,
   snowmenBuilt: 0,

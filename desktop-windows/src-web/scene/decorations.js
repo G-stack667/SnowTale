@@ -55,9 +55,11 @@ export class PlowScene {
 
   resize(width, height) { this.width = width; this.height = height }
 
-  maybeSweep(time) {
+  maybeSweep(time, pileRatio = 0) {
     if (this.active) return
-    if (time - this.lastTrip > Cfg.sweepInterval) this.start()
+    const thresholdReached = Cfg.autoClear && pileRatio >= Cfg.cleanupThreshold
+    const intervalReached = Cfg.autoClear && time - this.lastTrip > Cfg.sweepInterval
+    if (thresholdReached || intervalReached) this.start()
   }
 
   start() {
@@ -120,9 +122,10 @@ export class ReindeerScene {
   }
 
   maybeDropGifts(dt, giftScene) {
-    if (!this.active || !Cfg.santaWithReindeer || this.x < 10 || this.x > this.width - 10) return
+    if (!this.active || this.x < 10 || this.x > this.width - 10) return
     this.dropAcc = (this.dropAcc || 0) + dt
-    if (this.dropAcc >= 0.28) {
+    const interval = Cfg.santaWithReindeer ? 0.28 : 0.55
+    if (this.dropAcc >= interval) {
       this.dropAcc = 0
       giftScene.dropBatch(this.x, this.y, 1, 0)
     }
@@ -160,10 +163,18 @@ export class TreeScene {
 
   sync() {
     if (!Cfg.christmasTreesEnabled) { this.trees = []; return }
-    const count = Cfg.christmasTreePlacement === 1 ? 2 : Cfg.christmasTreePlacement === 2 ? 4 : 2
-    while (this.trees.length < count) this.trees.push({ x: 0, y: this.height - 18, scale: 0.85 + Math.random() * 0.25, baseScale: 0.9, phase: Math.random() * Math.PI * 2, gifts: [], tapTime: -99, shake: 0 })
-    this.trees.length = count
-    this.trees.forEach((tree, i) => { tree.x = this.width * ((i + 1) / (count + 1)) })
+    const dockMode = Cfg.christmasTreePlacement === 0 || Cfg.christmasTreePlacement === 2
+    const groundMode = Cfg.christmasTreePlacement === 1 || Cfg.christmasTreePlacement === 2
+    const trees = []
+    if (dockMode) {
+      trees.push({ x: this.width * 0.12, y: this.height - 22, scale: 0.84, baseScale: 0.84, onDock: true, anchorFrac: 0.03, phase: 0, gifts: [], tapTime: -99, shake: 0 })
+      trees.push({ x: this.width * 0.88, y: this.height - 22, scale: 0.84, baseScale: 0.84, onDock: true, anchorFrac: 0.97, phase: 1.7, gifts: [], tapTime: -99, shake: 0 })
+    }
+    if (groundMode) {
+      trees.push({ x: Math.min(92, this.width * 0.12), y: this.height - 18, scale: 1.12, baseScale: 1.12, onDock: false, anchorFrac: 0.12, phase: 0.8, gifts: [], tapTime: -99, shake: 0 })
+      trees.push({ x: this.width - Math.min(92, this.width * 0.12), y: this.height - 18, scale: 1.12, baseScale: 1.12, onDock: false, anchorFrac: 0.88, phase: 2.5, gifts: [], tapTime: -99, shake: 0 })
+    }
+    this.trees = trees
   }
 
   addTree() {

@@ -32,19 +32,38 @@ export class BuddyScene {
   spawn() {
     this.buddies = []
     if (!Cfg.dockBuddyEnabled) return
+    let total = Cfg.buddyCounts.reduce((a, b) => a + b, 0)
+    if (total === 0) Cfg.buddyCounts = [1, 1, 1, 1, 1, 1]
     Cfg.buddyCounts.forEach((count, index) => {
       const meta = Cfg.buddies[index]
-      for (let nth = 0; nth < Math.max(0, Math.min(3, count)); nth += 1) {
-        const side = index % 2 === 0 ? -1 : 1
-        const x = side < 0 ? this.width * (0.18 + nth * 0.08) : this.width * (0.82 - nth * 0.08)
+      const prefersDock = [0, 1, 5].includes(index)
+      const side = [0, 2, 4].includes(index) ? -1 : 1
+      const maxCount = Math.min(3, count, Math.max(0, 14 - this.buddies.length))
+      for (let nth = 0; nth < maxCount; nth += 1) {
+        let x
+        let y
+        if (prefersDock) {
+          const baseFrac = index === 0 ? 0.2 : index === 5 ? 0.5 : 0.8
+          const jitter = nth * (index === 1 ? -0.1 : 0.1) + rnd(-0.06, 0.06)
+          const frac = Math.max(0.08, Math.min(0.92, baseFrac + jitter))
+          x = this.width * (0.24 + 0.52 * frac)
+          y = this.height - GROUND_PADDING
+        } else {
+          const offset = nth * 34 + rnd(0, 22)
+          x = side < 0 ? Math.min(this.width * 0.42, 68 + offset) : Math.max(this.width * 0.58, this.width - 68 - offset)
+          y = this.height - GROUND_PADDING
+        }
+        const dir = nth % 2 === 0 ? (side < 0 ? 1 : -1) : (side < 0 ? -1 : 1)
         this.buddies.push({
           kind: index,
           meta,
           x,
-          y: this.height - GROUND_PADDING - nth * 10,
+          y,
           vx: 0,
-          dir: nth % 2 === 0 ? side : -side,
+          dir,
           speed: meta.speed + rnd(-4, 5),
+          prefersDock,
+          groundSide: side,
           wobble: Math.random() * Math.PI * 2,
           action: 'stroll',
           timer: rnd(0.3, 1.2),
@@ -53,7 +72,6 @@ export class BuddyScene {
           lastTapT: -99,
           parachute: false,
           attachedWall: 0,
-          vx: 0,
           vy: 0,
           falling: false,
           wallCooldown: 6,
@@ -66,10 +84,10 @@ export class BuddyScene {
           ladderStart: { x: 0, y: 0 },
           ladderEnd: { x: 0, y: 0 },
           ladderCooldown: 2,
-          cannonCooldown: 16,
-          peerCooldown: 0,
-          treeCooldown: 9,
-          snowmanCooldown: 10,
+          cannonCooldown: 11,
+          peerCooldown: 5,
+          treeCooldown: 2,
+          snowmanCooldown: 5,
           rushingGift: null,
           bodyRotation: 0,
           squash: 1,
