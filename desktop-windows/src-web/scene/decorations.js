@@ -117,7 +117,7 @@ export class PlowScene {
     if (!this.active) return
     const style = Cfg.plowStyles[Cfg.plowStyle]
     const y = this.height - 28
-    ctx.save(); ctx.translate(this.x, y); ctx.scale(this.direction, 1)
+    ctx.save(); ctx.translate(this.x, y); ctx.scale(this.direction, -1)
     if (Cfg.plowStyle === 1) {
       ctx.fillStyle = style.bedAccent; ctx.beginPath(); ctx.roundRect(-29, 17, 11, 10, 1.5); ctx.fill()
       ctx.fillStyle = style.trim; ctx.fillRect(-25.75, 17, 2.5, 10)
@@ -242,7 +242,7 @@ export class ReindeerScene {
       ? [[12, -2, 0.82, '#572e17', false, 0.10], [34, 9, 0.78, '#68381c', false, 0.04], [84, 4, 0.76, '#572e17', false, 0.12], [128, 15, 0.74, '#7a4521', true, 0]]
       : [[15, 0, 0.82, '#572e17', false, 0.08], [78, 13, 0.72, '#7a4521', true, 0]]
     const bounce = Math.sin(this.x * 0.04) * 4
-    ctx.save(); ctx.translate(this.x, this.y + bounce)
+    ctx.save(); ctx.translate(this.x, this.y + bounce); ctx.scale(1, -1)
     ctx.strokeStyle = '#f5bd38'; ctx.lineWidth = 1.6; ctx.lineCap = 'round'
     for (const [px, py, scale] of specs) {
       ctx.beginPath(); ctx.moveTo(-46, 12); ctx.quadraticCurveTo((px - 46) / 2, py - 6, px + 28 * scale, py + 8 * scale); ctx.stroke()
@@ -392,7 +392,7 @@ export class TreeScene {
 function drawTree(ctx, tree, time) {
   const s = tree.scale
   const wobble = tree.shake > 0 ? Math.sin(tree.shake * 42) * 0.11 * (tree.shake / 0.45) : 0
-  ctx.save(); ctx.translate(tree.x, tree.y); ctx.rotate(wobble); ctx.scale(s, s)
+  ctx.save(); ctx.translate(tree.x, tree.y); ctx.rotate(wobble); ctx.scale(s, -s)
 
   ctx.fillStyle = '#704021'
   ctx.beginPath(); ctx.roundRect(-5.5, 7, 11, 14, 2); ctx.fill()

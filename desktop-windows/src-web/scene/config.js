@@ -72,10 +72,10 @@ export const Cfg = {
   ],
 
   garlandPalettes: [
-    ['#ff3d38', '#ffc747', '#3dc766', '#ffe6ad'],
+    ['#ff3d38', '#ffc747', '#3dd666', '#ffe6ad'],
     ['#ffdb8f', '#ffb84d', '#ffedc7'],
     ['#9ee0ff', '#57b2ff', '#effaff'],
-    ['#ff4d85', '#52ebb8', '#ffb3d9', '#faf6ff'],
+    ['#ff4d85', '#52eaba', '#ffb3d9', '#faf6ff'],
   ],
 
   reindeerOptions: [1, 5, 10, 30],

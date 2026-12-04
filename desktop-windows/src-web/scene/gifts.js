@@ -158,7 +158,7 @@ export function drawGift(ctx, x, y, rot, styleIndex, scale = 1) {
   ctx.save()
   ctx.translate(x, y)
   ctx.rotate(rot)
-  ctx.scale(scale, scale)
+  ctx.scale(scale, -scale)
   ctx.fillStyle = box
   ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 2.5); ctx.fill()
   ctx.fillStyle = lid
