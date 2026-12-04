@@ -1,36 +1,14 @@
 {
-  "name": "snowtale",
-  "version": "1.6.0",
-  "description": "SnowTale — 适用于 macOS 13.0+（Apple Silicon & Intel 通用）的冬日圣诞桌面飘雪与桌面宠物语伴侣。",
-  "bin": {
-    "snowtale": "bin/cli.js",
-    "winter-is-coming": "bin/cli.js"
+  "name": "snowtale-windows",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SnowTale Windows desktop overlay skeleton built with Tauri and WebView2.",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri"
   },
-  "files": [
-    "bin/",
-    "Sources/",
-    "assets/",
-    "build.sh",
-    "make-app.sh",
-    "make-dmg.sh",
-    "README.md",
-    "LICENSE"
-  ],
-  "os": [
-    "darwin"
-  ],
-  "engines": {
-    "node": ">=18"
-  },
-  "keywords": [
-    "snowtale",
-    "snow",
-    "macos",
-    "desktop",
-    "desktop-pet",
-    "christmas",
-    "spritekit",
-    "swift"
-  ],
-  "license": "MIT"
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
 }

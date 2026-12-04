@@ -10,3 +10,7 @@
 .vscode/
 .idea/
 node_modules/
+
+# Windows Tauri build artifacts
+/desktop-windows/src-tauri/target/
+/desktop-windows/dist/
