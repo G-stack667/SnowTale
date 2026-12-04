@@ -1,0 +1,14 @@
+{
+  "name": "snowtale-windows",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SnowTale Windows desktop overlay skeleton built with Tauri and WebView2.",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
