@@ -61,7 +61,7 @@
         "focus": false,
         "visible": false,
         "acceptFirstMouse": true,
-        "url": "screensaver.html"
+        "url": "settings.html"
       }
     ],
     "trayIcon": {
