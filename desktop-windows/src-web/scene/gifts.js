@@ -49,6 +49,7 @@ export class GiftScene {
 
   unwrap(gift) {
     this.gifts = this.gifts.filter((g) => g !== gift)
+    if (this.onUnwrap) this.onUnwrap(gift)
     this.prizes.push({
       x: gift.x,
       y: gift.y + 10,

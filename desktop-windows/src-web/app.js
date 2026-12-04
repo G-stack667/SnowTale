@@ -23,6 +23,12 @@ const effects = new ParticleScene(window.innerWidth, window.innerHeight)
 const player = new HolidayPlayer()
 
 buddies.onTossBall = (ball) => balls.spawnCannonBall(ball.x, ball.y, ball.vx, ball.vy, ball.shooter)
+buddies.onGiftReached = (gift, buddy) => {
+  gifts.unwrap(gift)
+  effects.burst(gift.x, gift.y + 10, { hearts: true })
+  buddy.action = 'idle'
+  buddy.timer = 1.65
+}
 
 const bindings = [
   'snowOnWindows', 'snowOnDock', 'autoClear', 'snowballsEnabled', 'santaWithReindeer',
@@ -248,9 +254,9 @@ function render(delta, time) {
   ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
   garlands.draw(ctx, time)
   trees.draw(ctx, time)
-  buddies.update(delta, time, effects)
+  buddies.update(delta, time, effects, { gifts: gifts.gifts, trees: trees.trees, balls: balls.balls })
   buddies.draw(ctx)
-  balls.update(delta)
+  balls.update(delta, { trees: trees.trees, buddies: buddies.buddies }, effects)
   balls.draw(ctx)
   plows.maybeSweep(time)
   plows.update(delta)

@@ -18,6 +18,8 @@ export class BuddyScene {
     this.buddies = []
     this.dragged = null
     this.dragOffset = { x: 0, y: 0 }
+    this.onGiftReached = null
+    this.onTossBall = null
     this.spawn()
   }
 
@@ -60,6 +62,12 @@ export class BuddyScene {
           cannonTarget: null,
           reactionParticles: [],
           ladder: null,
+          ladderProgress: -1,
+          ladderStart: { x: 0, y: 0 },
+          ladderEnd: { x: 0, y: 0 },
+          ladderCooldown: 2,
+          cannonCooldown: 16,
+          rushingGift: null,
         })
       }
     })
@@ -165,7 +173,7 @@ export class BuddyScene {
     effects.burst(buddy.x + buddy.dir * 26, buddy.y + 16, { hearts: false, count: 10 })
   }
 
-  update(delta, time, effects) {
+  update(delta, time, effects, world = { gifts: [], trees: [], balls: [] }) {
     const dt = Math.min(50, delta) / 1000
     const ground = this.height - GROUND_PADDING
     for (const buddy of this.buddies) {
@@ -173,6 +181,66 @@ export class BuddyScene {
       buddy.wobble += dt * 4
       buddy.timer -= dt
       buddy.wallCooldown -= dt
+
+      buddy.ladderCooldown -= dt
+      buddy.cannonCooldown -= dt
+
+      if (buddy.ladderProgress >= 0) {
+        buddy.ladderProgress += dt / 1.45
+        const f = Math.min(1, buddy.ladderProgress)
+        buddy.x = buddy.ladderStart.x + (buddy.ladderEnd.x - buddy.ladderStart.x) * f
+        buddy.y = buddy.ladderStart.y + (buddy.ladderEnd.y - buddy.ladderStart.y) * f
+        buddy.bodyY = Math.abs(Math.sin(time * 10)) * 2
+        if (f >= 1) {
+          buddy.ladderProgress = -1
+          buddy.ladder = null
+          buddy.action = 'stroll'
+          buddy.ladderCooldown = 2
+        }
+        continue
+      }
+
+      const nearbyGift = !buddy.rushingGift ? world.gifts.find((g) => Math.abs(g.x - buddy.x) < this.width * 0.35 && Math.abs(g.y - buddy.y) < 120) : null
+      if (nearbyGift) {
+        buddy.rushingGift = nearbyGift
+        buddy.action = 'stroll'
+        buddy.dir = nearbyGift.x >= buddy.x ? 1 : -1
+      }
+
+      if (buddy.rushingGift) {
+        const gift = world.gifts.find((g) => g === buddy.rushingGift)
+        if (!gift) {
+          buddy.rushingGift = null
+        } else {
+          buddy.dir = gift.x >= buddy.x ? 1 : -1
+          buddy.x += buddy.dir * Math.max(92, buddy.speed * 1.9) * dt
+          if (Math.hypot(gift.x - buddy.x, gift.y - buddy.y) < 26) {
+            buddy.rushingGift = null
+            if (this.onGiftReached) this.onGiftReached(gift, buddy)
+            effects.burst(buddy.x, buddy.y + 30, { hearts: true })
+          }
+          continue
+        }
+      }
+
+      if (buddy.cannonCooldown <= 0 && buddy.action === 'stroll' && Math.random() < 0.025) {
+        const targets = [
+          ...(world.trees || []).filter((tree) => Math.abs(tree.x - buddy.x) > 75 && Math.abs(tree.x - buddy.x) < 560)
+            .map((tree) => ({ x: tree.x, y: tree.y - 34 * tree.scale, kind: 'tree', ref: tree })),
+          ...(world.balls || []).filter((ball) => Math.abs(ball.x - buddy.x) > 75 && Math.abs(ball.x - buddy.x) < 560)
+            .map((ball) => ({ x: ball.x, y: ball.y + 12, kind: 'ball', ref: ball })),
+          ...this.buddies.filter((other) => other !== buddy && Math.abs(other.x - buddy.x) > 75 && Math.abs(other.x - buddy.x) < 560)
+            .map((other) => ({ x: other.x, y: other.y + 18, kind: 'buddy', ref: other })),
+        ]
+        if (targets.length) {
+          const target = targets[Math.floor(Math.random() * targets.length)]
+          buddy.cannonCooldown = rnd(16, 26)
+          buddy.action = 'idle'
+          buddy.timer = 2.8
+          this.fireCannon(buddy, target, effects)
+          continue
+        }
+      }
 
       if (buddy.attachedWall) {
         buddy.bodyY = 0
@@ -213,6 +281,14 @@ export class BuddyScene {
         buddy.x += buddy.dir * buddy.speed * dt
         if (buddy.x < 36) { buddy.x = 36; buddy.dir = 1 }
         if (buddy.x > this.width - 36) { buddy.x = this.width - 36; buddy.dir = -1 }
+        if (!buddy.rushingGift && buddy.ladderCooldown <= 0 && Math.random() < 0.018) {
+          const edgeX = buddy.dir < 0 ? 36 : this.width - 36
+          buddy.ladderStart = { x: buddy.x, y: ground }
+          buddy.ladderEnd = { x: edgeX, y: 84 }
+          buddy.ladderProgress = 0
+          buddy.ladder = { start: { ...buddy.ladderStart }, end: { ...buddy.ladderEnd } }
+          effects.burst(edgeX, 16, { hearts: false, count: 10 })
+        }
         if (buddy.timer <= 0) {
           const roll = Math.random()
           buddy.action = roll < 0.42 ? 'idle' : roll < 0.62 ? 'hop' : 'stroll'
@@ -232,7 +308,10 @@ export class BuddyScene {
   }
 
   draw(ctx) {
-    for (const buddy of this.buddies) drawBuddy(ctx, buddy)
+    for (const buddy of this.buddies) {
+      if (buddy.ladder) drawLadder(ctx, buddy.ladder.start, buddy.ladder.end)
+      drawBuddy(ctx, buddy)
+    }
   }
 }
 
@@ -263,6 +342,44 @@ function drawParachute(ctx, dir) {
   ctx.beginPath(); ctx.arc(0, -24, 14, Math.PI, 0); ctx.fill()
   ctx.fillStyle = '#fff3e6'
   ctx.beginPath(); ctx.arc(0, -24, 7, Math.PI, 0); ctx.fill()
+}
+
+function drawLadder(ctx, start, end) {
+  const dx = end.x - start.x
+  const dy = end.y - start.y
+  const len = Math.max(24, Math.hypot(dx, dy))
+  const nx = -dy / len
+  const ny = dx / len
+  const halfW = 7.2
+  ctx.strokeStyle = '#9e653a'
+  ctx.lineWidth = 2.8
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(start.x + nx * halfW, start.y + ny * halfW)
+  ctx.lineTo(end.x + nx * halfW, end.y + ny * halfW)
+  ctx.moveTo(start.x - nx * halfW, start.y - ny * halfW)
+  ctx.lineTo(end.x - nx * halfW, end.y - ny * halfW)
+  ctx.stroke()
+  ctx.strokeStyle = '#d99b59'
+  ctx.lineWidth = 2.2
+  const rungs = Math.max(4, Math.floor(len / 13))
+  for (let i = 1; i < rungs; i += 1) {
+    const f = i / rungs
+    const cx = start.x + dx * f
+    const cy = start.y + dy * f
+    ctx.beginPath()
+    ctx.moveTo(cx + nx * (halfW - 0.5), cy + ny * (halfW - 0.5))
+    ctx.lineTo(cx - nx * (halfW - 0.5), cy - ny * (halfW - 0.5))
+    ctx.stroke()
+  }
+  ctx.fillStyle = '#d92638'
+  for (let k = 1; k <= 4; k += 1) {
+    const f = k / 5
+    const side = k % 2 === 0 ? 1 : -1
+    ctx.beginPath()
+    ctx.arc(start.x + dx * f + nx * halfW * side, start.y + dy * f + ny * halfW * side, 1.9, 0, Math.PI * 2)
+    ctx.fill()
+  }
 }
 
 function drawCannon(ctx, buddy) {

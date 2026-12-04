@@ -56,11 +56,12 @@ export class SnowballScene {
     this.dragged = null
   }
 
-  update(delta) {
+  update(delta, world = { trees: [], buddies: [] }, effects = null) {
     if (!Cfg.snowballsEnabled) return
     const dt = Math.min(50, delta) / 1000
+    const keep = []
     for (const ball of this.balls) {
-      if (ball.dragging) continue
+      if (ball.dragging) { keep.push(ball); continue }
       ball.vy += Cfg.gravity * dt
       ball.x += ball.vx * dt
       ball.y += ball.vy * dt
@@ -71,7 +72,25 @@ export class SnowballScene {
       }
       if (ball.x < ball.r) { ball.x = ball.r; ball.vx = Math.abs(ball.vx) }
       if (ball.x > this.width - ball.r) { ball.x = this.width - ball.r; ball.vx = -Math.abs(ball.vx) }
+
+      if (ball.shooter) {
+        const hitTree = (world.trees || []).find((tree) => Math.abs(ball.x - tree.x) <= 28 * tree.scale && ball.y >= tree.y - 76 * tree.scale && ball.y <= tree.y + 8)
+        const hitBuddy = (world.buddies || []).find((other) => other !== ball.shooter && !other.falling && Math.abs(ball.x - other.x) < 22 && Math.abs(ball.y - (other.y + 18)) < 26)
+        if (hitTree) {
+          if (effects) effects.burst(ball.x, ball.y, { hearts: false, count: 10 })
+          hitTree.shake = 0.45
+          continue
+        }
+        if (hitBuddy) {
+          hitBuddy.vy = 200
+          hitBuddy.falling = true
+          if (effects) effects.burst(hitBuddy.x, hitBuddy.y + 30, { hearts: false, count: 10 })
+          continue
+        }
+      }
+      keep.push(ball)
     }
+    this.balls = keep
     this.mergeStacked()
   }
 
