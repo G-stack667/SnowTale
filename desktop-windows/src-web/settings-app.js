@@ -186,6 +186,9 @@ function bindActions() {
   $('#hide-panel').addEventListener('click', async () => {
     await invoke('toggle_settings_window', { visible: false })
   })
+  window.addEventListener('beforeunload', () => {
+    void invoke('toggle_settings_window', { visible: false })
+  })
   $('#prev-track').addEventListener('click', () => player.prevTrack())
   $('#next-track').addEventListener('click', () => player.nextTrack())
   $('#play-track').addEventListener('click', () => player.togglePlay())

@@ -37,7 +37,9 @@ gifts.onGiftHang = (point) => effects.burst(point.x, point.y, { hearts: true })
 async function openSettingsWindow() {
   try {
     const tauri = await import('@tauri-apps/api/tauri')
-    await tauri.invoke('toggle_settings_window', { visible: true })
+    const opened = await tauri.invoke('toggle_settings_window', { visible: true })
+    settingsWindowOpen = Boolean(opened)
+    if (settingsWindowOpen) showPanel.classList.add('hidden')
   } catch {
     showPanel.classList.add('hidden')
   }
@@ -98,6 +100,7 @@ window.addEventListener('pointerup', (event) => {
 })
 
 const hitTest = { tauri: false, set: null, current: false, settingsOpen: false, settingsVisible: async () => false }
+let settingsWindowOpen = false
 
 async function setupHitTest() {
   try {
@@ -123,7 +126,7 @@ async function syncSceneHitTest(x, y) {
   const showOpen = !showPanel.classList.contains('hidden')
   const settingsOpen = await hitTest.settingsVisible()
   const overShowPanel = showOpen && pointOverShowPanel(x, y)
-  const shouldCapture = overShowPanel || hitSceneObject(x, y)
+  const shouldCapture = overShowPanel || settingsOpen || hitSceneObject(x, y)
   hitTest.settingsOpen = settingsOpen
   if (shouldCapture === hitTest.current) return
   hitTest.current = shouldCapture
@@ -160,6 +163,10 @@ try {
   const { listen } = await import('@tauri-apps/api/event')
   await listen('toggle-pause', () => field.togglePause())
   await listen('settings-action', (event) => handleSceneAction(event.payload?.action))
+  await listen('settings-window-closed', () => {
+    settingsWindowOpen = false
+    showPanel.classList.remove('hidden')
+  })
   await listen('settings-config', (event) => {
     const patch = event.payload?.config
     if (patch && typeof patch === 'object') Object.assign(Cfg, patch)

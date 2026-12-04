@@ -14,6 +14,7 @@ export class SnowField {
     this.ctx = canvas.getContext('2d')
     this.flakes = []
     this.paused = false
+    this.ground = []
     this.dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1))
     this.resize()
     window.addEventListener('resize', () => this.resize())
@@ -27,6 +28,8 @@ export class SnowField {
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)
     this.width = width
     this.height = height
+    const columns = Math.max(1, Math.ceil(width / Cfg.colW))
+    this.ground = Array.from({ length: columns }, () => 0)
   }
 
   setSetting(key, value) {
@@ -74,6 +77,25 @@ export class SnowField {
     return this.paused
   }
 
+  groundColumn(x) {
+    return Math.max(0, Math.min(this.ground.length - 1, Math.floor(x / Cfg.colW)))
+  }
+
+  groundSurface(x) {
+    const col = this.groundColumn(x)
+    return this.height - this.ground[col]
+  }
+
+  depositGround(x, amount) {
+    const col = this.groundColumn(x)
+    const spread = [[0, 1], [-1, 0.75], [1, 0.75], [-2, 0.45], [2, 0.45], [-3, 0.2], [3, 0.2]]
+    for (const [offset, weight] of spread) {
+      const target = col + offset
+      if (target < 0 || target >= this.ground.length) continue
+      this.ground[target] = Math.min(Cfg.groundPileMax, this.ground[target] + amount * weight)
+    }
+  }
+
   update(delta) {
     if (this.paused) return
     const dt = Math.min(50, delta) / 1000
@@ -82,18 +104,47 @@ export class SnowField {
       flake.phase += dt * flake.swayFreq
       flake.y += flake.speed * dt
       flake.x += Math.sin(flake.phase) * flake.swayAmp * gust * dt + Cfg.windBias * 55 * flake.windFactor * dt
-      if (flake.y > this.height + 12) {
-        Object.assign(flake, this.createFlake())
+      const surface = this.groundSurface(flake.x)
+      if (flake.y >= surface) {
+        this.depositGround(flake.x, flake.radius * 0.12)
         Stats.addFlake()
+        Object.assign(flake, this.createFlake())
+        continue
       }
       if (flake.x < -16) flake.x = this.width + 12
       if (flake.x > this.width + 16) flake.x = -12
     }
   }
 
+  drawGround(ctx) {
+    if (!this.ground.some((h) => h > 0.5)) return
+    ctx.beginPath()
+    ctx.moveTo(0, this.height)
+    for (let col = 0; col < this.ground.length; col += 1) {
+      const x = col * Cfg.colW
+      ctx.lineTo(x, this.height - this.ground[col])
+    }
+    ctx.lineTo(this.width, this.height)
+    ctx.closePath()
+    ctx.fillStyle = 'rgba(255, 250, 242, 0.92)'
+    ctx.fill()
+    ctx.beginPath()
+    for (let col = 0; col < this.ground.length; col += 1) {
+      const x = col * Cfg.colW
+      const y = this.height - this.ground[col]
+      if (this.ground[col] > 0.6) {
+        ctx.moveTo(x, y)
+        ctx.lineTo(x + Cfg.colW, y)
+      }
+    }
+    ctx.strokeStyle = 'rgba(255, 235, 180, 0.55)'
+    ctx.lineWidth = 1
+    ctx.stroke()
+  }
+
   draw() {
     const ctx = this.ctx
-    ctx.clearRect(0, 0, this.width, this.height)
+    this.drawGround(ctx)
     for (const flake of this.flakes) {
       const pulse = flake.sparkle ? 0.72 + Math.sin(flake.phase * 3) * 0.28 : 1
       ctx.beginPath()

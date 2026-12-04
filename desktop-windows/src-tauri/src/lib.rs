@@ -86,6 +86,7 @@ fn toggle_settings_window(app: tauri::AppHandle, visible: bool) -> tauri::Result
     } else {
         let _ = window.set_ignore_cursor_events(true);
         let _ = window.hide();
+        let _ = window.emit("settings-window-closed", ());
     }
     Ok(visible)
 }
