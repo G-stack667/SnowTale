@@ -36,7 +36,7 @@ gifts.onGiftHang = (point) => effects.burst(point.x, point.y, { hearts: true })
 
 async function openSettingsWindow() {
   try {
-    const tauri = await import('@tauri-apps/api/tauri')
+    const tauri = await import('@tauri-apps/api/core')
     const opened = await tauri.invoke('toggle_settings_window', { visible: true })
     settingsWindowOpen = Boolean(opened)
     if (settingsWindowOpen) showPanel.classList.add('hidden')
@@ -105,7 +105,7 @@ let settingsWindowOpen = false
 
 async function setupHitTest() {
   try {
-    const tauri = await import('@tauri-apps/api/tauri')
+    const tauri = await import('@tauri-apps/api/core')
     hitTest.tauri = true
     hitTest.set = (hits) => tauri.invoke('set_overlay_hit_test', { hits })
     hitTest.settingsVisible = async () => Boolean(await tauri.invoke('settings_window_visible'))

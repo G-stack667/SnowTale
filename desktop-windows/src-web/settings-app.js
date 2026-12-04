@@ -8,7 +8,7 @@ const player = new HolidayPlayer()
 
 async function invoke(command, payload = {}) {
   try {
-    const tauri = await import('@tauri-apps/api/tauri')
+    const tauri = await import('@tauri-apps/api/core')
     return await tauri.invoke(command, payload)
   } catch {
     return null
