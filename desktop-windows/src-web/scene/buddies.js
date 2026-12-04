@@ -71,6 +71,9 @@ export class BuddyScene {
           treeCooldown: 9,
           snowmanCooldown: 10,
           rushingGift: null,
+          bodyRotation: 0,
+          squash: 1,
+          heldGift: null,
         })
       }
     })
@@ -118,6 +121,8 @@ export class BuddyScene {
     if (time - buddy.lastTapT < 2.0) buddy.tapCount += 1
     else buddy.tapCount = 1
     buddy.lastTapT = time
+    if (buddy.reaction === 0) buddy.bodyRotation = Math.PI * 2
+    if (buddy.reaction === 1) buddy.squash = 0.72
     if (buddy.tapCount >= 3) {
       buddy.tapCount = 0
       effects.firework(buddy.x, buddy.y + 52)
@@ -190,6 +195,8 @@ export class BuddyScene {
       buddy.peerCooldown -= dt
       buddy.treeCooldown -= dt
       buddy.snowmanCooldown -= dt
+      buddy.bodyRotation = Math.max(0, buddy.bodyRotation - dt * 14)
+      buddy.squash += (1 - buddy.squash) * Math.min(1, dt * 9)
 
       if (buddy.ladderProgress >= 0) {
         buddy.ladderProgress += dt / 1.45
@@ -364,7 +371,8 @@ function drawBuddy(ctx, buddy) {
   ctx.save()
   ctx.translate(buddy.x, buddy.y + bounce)
   if (buddy.parachute) drawParachute(ctx, buddy.dir)
-  ctx.scale(buddy.dir, 1)
+  ctx.rotate(buddy.bodyRotation || 0)
+  ctx.scale(buddy.dir, buddy.squash || 1)
   const m = buddy.meta
 
   if (buddy.kind === 0) drawPuppy(ctx, m)

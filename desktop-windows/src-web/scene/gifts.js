@@ -2,6 +2,7 @@ import { Cfg } from './config.js'
 
 const rnd = (a, b) => a + Math.random() * (b - a)
 const GROUND_PADDING = 56
+const quadratic = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c
 const giftStyles = [
   { box: '#d92638', ribbon: '#ffc747' },
   { box: '#2f9e57', ribbon: '#fff3e6' },
@@ -15,6 +16,7 @@ export class GiftScene {
     this.height = height
     this.gifts = []
     this.prizes = []
+    this.flying = []
   }
 
   resize(width, height) { this.width = width; this.height = height }
@@ -47,6 +49,18 @@ export class GiftScene {
     return true
   }
 
+  flyToTree(gift, tree) {
+    this.gifts = this.gifts.filter((g) => g !== gift)
+    this.flying.push({
+      start: { x: gift.x, y: gift.y },
+      end: { x: tree.x, y: tree.y - 28 * tree.scale },
+      age: 0,
+      life: 0.38,
+      style: gift.style,
+      tree,
+    })
+  }
+
   unwrap(gift) {
     this.gifts = this.gifts.filter((g) => g !== gift)
     if (this.onUnwrap) this.onUnwrap(gift)
@@ -63,6 +77,15 @@ export class GiftScene {
 
   update(delta, treeScene, buddyScene) {
     const dt = Math.min(50, delta) / 1000
+    for (const fly of this.flying) {
+      fly.age += dt
+      if (fly.age >= fly.life) {
+        if (treeScene.acceptGift(fly.style)) {
+          if (this.onGiftHang) this.onGiftHang(fly.end)
+        }
+      }
+    }
+    this.flying = this.flying.filter((fly) => fly.age < fly.life)
     const ground = this.height - GROUND_PADDING
     for (const g of this.gifts) {
       if (g.resting && buddyScene) {
@@ -105,6 +128,14 @@ export class GiftScene {
   }
 
   draw(ctx) {
+    for (const fly of this.flying) {
+      const f = fly.age / fly.life
+      const cx = (fly.start.x + fly.end.x) / 2
+      const cy = Math.min(fly.start.y, fly.end.y) - 52
+      const x = quadratic(fly.start.x, cx, fly.end.x, f)
+      const y = quadratic(fly.start.y, cy, fly.end.y, f)
+      drawGift(ctx, x, y, f * Math.PI, fly.style, 1 - f * 0.45)
+    }
     for (const g of this.gifts) drawGift(ctx, g.x, g.y, g.rot, g.style, 1)
     for (const p of this.prizes) {
       const t = p.age / p.life

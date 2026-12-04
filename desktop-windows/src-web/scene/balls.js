@@ -1,5 +1,7 @@
 import { Cfg, Stats } from './config.js'
 
+const rnd = (a, b) => a + Math.random() * (b - a)
+
 export class SnowballScene {
   constructor(width, height) {
     this.width = width
@@ -56,7 +58,7 @@ export class SnowballScene {
     this.dragged = null
   }
 
-  update(delta, world = { trees: [], buddies: [] }, effects = null) {
+  update(delta, world = { trees: [], buddies: [], snowmen: [] }, effects = null, recipients = null) {
     if (!Cfg.snowballsEnabled) return
     const dt = Math.min(50, delta) / 1000
     const keep = []
@@ -85,6 +87,25 @@ export class SnowballScene {
           hitBuddy.vy = 200
           hitBuddy.falling = true
           if (effects) effects.burst(hitBuddy.x, hitBuddy.y + 30, { hearts: false, count: 10 })
+          continue
+        }
+        const hitSnowman = (recipients?.snowmen || world.snowmen || []).find((snowman) => Math.abs(ball.x - snowman.x) < 22 && Math.abs(ball.y - snowman.y) < 34)
+        if (hitSnowman) {
+          this.snowmen = this.snowmen.filter((snowman) => snowman !== hitSnowman)
+          if (effects) effects.firework(hitSnowman.x, hitSnowman.y - 18)
+          for (let i = 0; i < 6; i += 1) {
+            this.balls.push({
+              x: hitSnowman.x + rnd(-8, 8),
+              y: hitSnowman.y + rnd(-24, -8),
+              r: rnd(5, 8),
+              vx: rnd(-120, 120),
+              vy: rnd(90, 210),
+              falling: true,
+              dragging: false,
+              specks: this.makeSpecks(),
+              shooter: null,
+            })
+          }
           continue
         }
       }

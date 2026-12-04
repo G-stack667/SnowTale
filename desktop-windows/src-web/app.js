@@ -24,11 +24,14 @@ const player = new HolidayPlayer()
 
 buddies.onTossBall = (ball) => balls.spawnCannonBall(ball.x, ball.y, ball.vx, ball.vy, ball.shooter)
 buddies.onGiftReached = (gift, buddy) => {
-  gifts.unwrap(gift)
+  const nearTree = trees.trees.find((tree) => Math.abs(tree.x - buddy.x) < 420 && Math.abs(tree.y - buddy.y) < 80 && tree.gifts.length < 9)
+  if (nearTree && Math.random() < 0.8) gifts.flyToTree(gift, nearTree)
+  else gifts.unwrap(gift)
   effects.burst(gift.x, gift.y + 10, { hearts: true })
   buddy.action = 'idle'
   buddy.timer = 1.65
 }
+gifts.onGiftHang = (point) => effects.burst(point.x, point.y, { hearts: true })
 
 const bindings = [
   'snowOnWindows', 'snowOnDock', 'autoClear', 'snowballsEnabled', 'santaWithReindeer',
@@ -256,7 +259,7 @@ function render(delta, time) {
   trees.draw(ctx, time)
   buddies.update(delta, time, effects, { gifts: gifts.gifts, trees: trees.trees, balls: balls.balls, snowmen: balls.snowmen })
   buddies.draw(ctx)
-  balls.update(delta, { trees: trees.trees, buddies: buddies.buddies }, effects)
+  balls.update(delta, { trees: trees.trees, buddies: buddies.buddies }, effects, { snowmen: balls.snowmen })
   balls.updateSnowmen(delta)
   balls.draw(ctx)
   plows.maybeSweep(time)
