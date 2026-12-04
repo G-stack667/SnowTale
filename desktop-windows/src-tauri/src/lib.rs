@@ -18,12 +18,11 @@ fn configure_windows_overlay(window: &WebviewWindow) -> tauri::Result<()> {
 
     #[cfg(windows)]
     {
-        use windows::Win32::Foundation::HWND;
         use windows::Win32::UI::WindowsAndMessaging::{
             GetWindowLongPtrW, SetWindowLongPtrW, GWL_EXSTYLE, WS_EX_LAYERED, WS_EX_TRANSPARENT,
         };
 
-        let hwnd = HWND(window.hwnd()?);
+        let hwnd = window.hwnd()?;
         let ex_style = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
         let layered = WS_EX_LAYERED.0 as isize;
         let transparent = WS_EX_TRANSPARENT.0 as isize;
