@@ -22,7 +22,7 @@ export class SnowballScene {
       r: r || Cfg.ballStartRadius,
       vx: velocity?.vx || 0,
       vy: velocity?.vy || 0,
-      falling: true, dragging: false,
+      falling: true, dragging: false, below: null,
       specks: this.makeSpecks(),
       shooter: velocity?.shooter || null,
     })
@@ -39,8 +39,8 @@ export class SnowballScene {
   }
 
   makeSpecks() {
-    return Array.from({ length: 5 }, () => ({
-      dx: Math.random() * 2 - 1, dy: Math.random() * 2 - 1, o: Math.random() * 0.35,
+    return Array.from({ length: 30 }, () => ({
+      dx: Math.random() * 2 - 1, dy: Math.random() * 2 - 1, d: 3 + Math.random() * 5, o: 0.25 + Math.random() * 0.3,
     }))
   }
 
@@ -125,15 +125,14 @@ export class SnowballScene {
   mergeStacked() {
     if (this.balls.length < 3) return
     const ground = this.height - 20
-    const stacked = this.balls.filter((ball) => Math.abs(ball.y + ball.r - ground) < 5).sort((a, b) => a.x - b.x)
-    for (let i = 0; i < stacked.length - 2; i += 1) {
-      const [a, b, c] = [stacked[i], stacked[i + 1], stacked[i + 2]]
-      const sizes = [a.r, b.r, c.r]
-      const sizeOk = Math.max(...sizes) <= Math.min(...sizes) * 1.45
-      const close = Math.hypot(a.x - b.x, a.y - b.y) < 25 && Math.hypot(b.x - c.x, b.y - c.y) < 25
-      if (sizeOk && close) {
-        this.balls = this.balls.filter((ball) => ball !== a && ball !== b && ball !== c)
-        this.snowmen.push({ x: b.x, y: ground, age: 0, wobble: 0, scarf: Math.floor(Math.random() * 3) })
+    const loose = this.balls.filter((ball) => !ball.below && Math.abs(ball.y + ball.r - ground) < 5)
+    const bases = loose.sort((a, b) => a.x - b.x)
+    for (const base of bases) {
+      const first = this.balls.find((ball) => ball.below === base)
+      const second = first ? this.balls.find((ball) => ball.below === first) : null
+      if (first && second) {
+        this.balls = this.balls.filter((ball) => ball !== base && ball !== first && ball !== second)
+        this.snowmen.push({ x: base.x, y: ground, baseR: base.r, bodyR: first.r, headR: second.r, age: 0, wobble: 0, scarf: 0 })
         Stats.addSnowman()
       }
     }
@@ -151,9 +150,15 @@ export class SnowballScene {
     for (const ball of this.balls) {
       ctx.fillStyle = 'rgba(255,255,255,0.92)'
       ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill()
+      const ballGrad = ctx.createRadialGradient(ball.x - ball.r * 0.12, ball.y - ball.r * 0.12, ball.r * 0.1, ball.x, ball.y, ball.r)
+      ballGrad.addColorStop(0, '#ffffff')
+      ballGrad.addColorStop(0.55, '#f0f5ff')
+      ballGrad.addColorStop(1, '#aebfdf')
+      ctx.fillStyle = ballGrad
+      ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill()
       for (const speck of ball.specks) {
-        ctx.fillStyle = 'rgba(180,205,230,0.35)'
-        ctx.beginPath(); ctx.arc(ball.x + speck.dx * ball.r * 0.6, ball.y + speck.dy * ball.r * 0.6, 1.1, 0, Math.PI * 2); ctx.fill()
+        ctx.fillStyle = `rgba(168,186,222,${speck.o})`
+        ctx.beginPath(); ctx.arc(ball.x + speck.dx * ball.r * 0.72, ball.y + speck.dy * ball.r * 0.72, speck.d / 12, 0, Math.PI * 2); ctx.fill()
       }
     }
     for (const snowman of this.snowmen ?? []) drawSnowman(ctx, snowman)
@@ -162,21 +167,57 @@ export class SnowballScene {
 
 function drawSnowman(ctx, snowman) {
   const wobble = snowman.wobble > 0 ? Math.sin(snowman.wobble * 24) * 2 : 0
-  const scarves = ['#e0313f', '#2f9e57', '#4269d8']
+  const B = snowman.baseR || 19
+  const bodyR = snowman.bodyR || 14
+  const R = snowman.headR || 10
+  const bodyY = -B
+  const headY = bodyY - bodyR - R * 0.82
+  const red = '#d1292e'
+  const hatDark = '#242424'
+  const brown = '#6b4729'
   ctx.save()
   ctx.translate(snowman.x + wobble, snowman.y)
   ctx.fillStyle = 'rgba(255,255,255,0.95)'
+  ctx.beginPath(); ctx.arc(0, bodyY, B, 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.arc(0, headY, R, 0, Math.PI * 2); ctx.fill()
+
+  ctx.fillStyle = '#141414'
+  for (let k = 0; k < 3; k += 1) {
+    ctx.beginPath(); ctx.arc(0, bodyY + B * (0.35 - 0.33 * k), Math.max(0.8, B * 0.07), 0, Math.PI * 2); ctx.fill()
+  }
+  ctx.strokeStyle = brown
+  ctx.lineWidth = Math.max(1.2, B * 0.09)
+  ctx.lineCap = 'round'
+  for (const sx of [-1, 1]) {
+    ctx.beginPath()
+    ctx.moveTo(sx * B * 0.85, bodyY + B * 0.15)
+    ctx.lineTo(sx * B * 1.75, bodyY + B * 0.65)
+    ctx.moveTo(sx * B * 1.4, bodyY + B * 0.45)
+    ctx.lineTo(sx * B * 1.55, bodyY + B * 0.85)
+    ctx.stroke()
+  }
+
+  ctx.fillStyle = '#141414'
+  ctx.beginPath(); ctx.arc(-R * 0.3, headY + R * 0.22, Math.max(1, R * 0.09), 0, Math.PI * 2); ctx.fill()
+  ctx.beginPath(); ctx.arc(R * 0.3, headY + R * 0.22, Math.max(1, R * 0.09), 0, Math.PI * 2); ctx.fill()
+  ctx.fillStyle = '#f58521'
   ctx.beginPath()
-  ctx.arc(0, -26, 10, 0, Math.PI * 2)
-  ctx.arc(0, -8, 14, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = scarves[snowman.scarf || 0]
-  ctx.fillRect(-10, -20, 20, 4)
-  ctx.fillRect(4, -18, 4, 10)
-  ctx.fillStyle = '#20242e'
-  ctx.beginPath(); ctx.arc(-3, -28, 1.2, 0, Math.PI * 2); ctx.arc(3, -28, 1.2, 0, Math.PI * 2); ctx.fill()
-  ctx.fillStyle = '#f28c28'; ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(7, -24); ctx.lineTo(0, -23); ctx.closePath(); ctx.fill()
-  ctx.strokeStyle = '#7a4a24'; ctx.lineWidth = 1.4
-  ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-18, -16); ctx.moveTo(10, -10); ctx.lineTo(18, -16); ctx.stroke()
+  ctx.moveTo(R * 0.02, headY + R * 0.06)
+  ctx.lineTo(R * 0.75, headY - R * 0.04)
+  ctx.lineTo(R * 0.02, headY - R * 0.12)
+  ctx.closePath(); ctx.fill()
+  for (let k = 0; k < 5; k += 1) {
+    const a = Math.PI * (1.2 + 0.15 * k)
+    ctx.beginPath(); ctx.arc(Math.cos(a) * R * 0.42, headY + Math.sin(a) * R * 0.42 - R * 0.05, Math.max(0.7, R * 0.05), 0, Math.PI * 2); ctx.fill()
+  }
+  ctx.fillStyle = red
+  ctx.beginPath(); ctx.roundRect(-R * 0.85, headY - R * 0.98, R * 1.7, R * 0.3, R * 0.12); ctx.fill()
+  ctx.save(); ctx.translate(R * 0.3, headY - R * 1.55); ctx.rotate(-0.15); ctx.beginPath(); ctx.roundRect(0, 0, R * 0.28, R * 0.7, R * 0.08); ctx.fill(); ctx.restore()
+
+  ctx.fillStyle = hatDark
+  ctx.beginPath(); ctx.roundRect(-R * 0.775, headY + R * 0.88, R * 1.55, Math.max(2.2, R * 0.22), R * 0.08); ctx.fill()
+  ctx.beginPath(); ctx.roundRect(-R * 0.5, headY + R * 0.96, R, R * 0.85, R * 0.1); ctx.fill()
+  ctx.fillStyle = red
+  ctx.beginPath(); ctx.roundRect(-R * 0.51, headY + R * 1.03, R * 1.02, Math.max(1.6, R * 0.18), 0); ctx.fill()
   ctx.restore()
 }

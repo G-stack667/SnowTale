@@ -1,4 +1,5 @@
 import { Cfg, Stats } from './config.js'
+import { drawGift } from './gifts.js'
 
 export class GarlandScene {
   constructor(width) {
@@ -13,16 +14,24 @@ export class GarlandScene {
   rebuild() {
     this.bulbs = []
     if (!Cfg.garlandsEnabled || this.width < 120) return
-    const count = Math.max(8, Math.floor(this.width / 58))
+    const inset = 14
+    const span = Math.max(40, this.width - inset * 2)
+    const swags = Math.max(2, Math.round(span / 148))
+    const stepW = span / swags
     const palette = Cfg.garlandPalettes[Cfg.garlandPreset]
-    for (let i = 0; i < count; i += 1) {
-      const u = i / (count - 1)
-      this.bulbs.push({
-        x: 18 + u * (this.width - 36),
-        y: 18 + Math.sin(u * Math.PI) * 14,
-        color: palette[i % palette.length],
-        phase: i * 0.85,
-      })
+    let idx = 0
+    for (let i = 0; i < swags; i += 1) {
+      const x0 = inset + i * stepW
+      for (let k = 0; k < 4; k += 1) {
+        const u = (k + 0.5) / 4
+        this.bulbs.push({
+          x: x0 + u * stepW,
+          y: 18 + 4 * u * (1 - u) * 18,
+          color: palette[idx % palette.length],
+          phase: idx * 0.85,
+        })
+        idx += 1
+      }
     }
   }
 
@@ -30,16 +39,24 @@ export class GarlandScene {
     this.musicBoost = musicPlaying ? 1.45 : 1.0
     if (!this.bulbs.length) return
     ctx.strokeStyle = 'rgba(23,61,35,0.92)'
-    ctx.lineWidth = 1.5
+    ctx.lineWidth = 1.45
+    ctx.lineCap = 'round'
     ctx.beginPath()
     this.bulbs.forEach((bulb, index) => index ? ctx.lineTo(bulb.x, bulb.y) : ctx.moveTo(bulb.x, bulb.y))
     ctx.stroke()
     const freq = (1.2 + Cfg.garlandTwinkle * 7.8) * this.musicBoost
+    const amp = 0.22 + Cfg.garlandTwinkle * 0.65
     for (const bulb of this.bulbs) {
       const pulse = 0.5 + 0.5 * Math.sin(time * freq + bulb.phase)
-      ctx.globalAlpha = 0.35 + pulse * 0.65
+      const glow = Math.max(0.18, Math.min(1, (1 - amp) + amp * pulse))
+      ctx.globalAlpha = glow
       ctx.fillStyle = bulb.color
-      ctx.beginPath(); ctx.arc(bulb.x, bulb.y + 5, 3.2 + pulse * 1.4, 0, Math.PI * 2); ctx.fill()
+      ctx.beginPath(); ctx.arc(bulb.x, bulb.y + 5.2, 11 * (0.85 + 0.28 * pulse), 0, Math.PI * 2); ctx.fill()
+      ctx.globalAlpha = Math.min(1, 0.55 + 0.45 * glow)
+      ctx.beginPath(); ctx.ellipse(bulb.x, bulb.y + 5.5, 2.4, 3.4, 0, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#ffffff'
+      ctx.globalAlpha = 0.88
+      ctx.beginPath(); ctx.arc(bulb.x - 0.8, bulb.y + 6.8, 0.95, 0, Math.PI * 2); ctx.fill()
     }
     ctx.globalAlpha = 1
   }
@@ -265,24 +282,62 @@ function drawTree(ctx, tree, time) {
   const s = tree.scale
   const wobble = tree.shake > 0 ? Math.sin(tree.shake * 42) * 0.11 * (tree.shake / 0.45) : 0
   ctx.save(); ctx.translate(tree.x, tree.y); ctx.rotate(wobble); ctx.scale(s, s)
-  ctx.fillStyle = '#7a4a24'; ctx.fillRect(-5, -18, 10, 18)
-  ctx.fillStyle = '#1e7341'
-  for (let i = 0; i < 3; i += 1) {
-    const y = -18 - i * 18
-    const w = 34 - i * 7
-    ctx.beginPath(); ctx.moveTo(0, y - 24); ctx.lineTo(-w / 2, y); ctx.lineTo(w / 2, y); ctx.closePath(); ctx.fill()
+
+  ctx.fillStyle = '#704021'
+  ctx.beginPath(); ctx.roundRect(-5.5, 0, 11, 14, 2); ctx.fill()
+
+  const tiers = [
+    { bottom: 11, top: 38, halfW: 28, color: '#145c33' },
+    { bottom: 28, top: 56, halfW: 22, color: '#1a7040' },
+    { bottom: 46, top: 72, halfW: 15, color: '#21854a' },
+  ]
+  for (const tier of tiers) {
+    ctx.beginPath()
+    ctx.moveTo(0, tier.top)
+    ctx.quadraticCurveTo(tier.halfW * 0.52, (tier.bottom + tier.top) / 2 - 2, tier.halfW, tier.bottom)
+    ctx.quadraticCurveTo(tier.halfW * 0.45, tier.bottom - 2, 0, tier.bottom + 3.5)
+    ctx.quadraticCurveTo(-tier.halfW * 0.45, tier.bottom - 2, -tier.halfW, tier.bottom)
+    ctx.quadraticCurveTo(-tier.halfW * 0.52, (tier.bottom + tier.top) / 2 - 2, 0, tier.top)
+    ctx.closePath()
+    ctx.fillStyle = tier.color
+    ctx.fill()
+    ctx.strokeStyle = 'rgba(13,56,31,0.55)'
+    ctx.lineWidth = 1
+    ctx.stroke()
+    ctx.strokeStyle = 'rgba(245,245,245,0.78)'
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    ctx.moveTo(-tier.halfW * 0.82, tier.bottom + 2.2)
+    ctx.quadraticCurveTo(-tier.halfW * 0.45, tier.bottom + 1.5, -tier.halfW * 0.18, tier.bottom + 6.0)
+    ctx.moveTo(tier.halfW * 0.20, tier.bottom + 5.8)
+    ctx.quadraticCurveTo(tier.halfW * 0.50, tier.bottom + 1.2, tier.halfW * 0.80, tier.bottom + 2.0)
+    ctx.stroke()
   }
-  const palette = ['#ff3d38', '#ffc747', '#57b2ff', '#fff3e6']
-  for (let i = 0; i < 8; i += 1) {
-    const u = i / 7
-    const y = -12 - u * 46
-    const x = Math.sin(u * Math.PI * 2 + tree.phase) * 10
-    ctx.globalAlpha = 0.7 + Math.sin(time * 2 + i) * 0.3
-    ctx.fillStyle = palette[i % palette.length]
-    ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill()
+
+  const pulse = 1.14 - 0.2 * Math.abs(Math.sin(time * 1.1 + tree.phase))
+  ctx.save(); ctx.translate(0, 76); ctx.scale(pulse, pulse)
+  ctx.fillStyle = '#ffd638'; ctx.strokeStyle = '#fff3a6'; ctx.lineWidth = 0.8
+  ctx.beginPath()
+  for (let i = 0; i < 10; i += 1) {
+    const a = i * Math.PI / 5 - Math.PI / 2
+    const r = i % 2 === 0 ? 7.2 : 3.2
+    const px = Math.cos(a) * r; const py = -Math.sin(a) * r
+    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)
   }
-  for (const gift of tree.gifts || []) drawGiftOnTree(ctx, gift)
+  ctx.closePath(); ctx.fill(); ctx.stroke()
+  ctx.restore()
+
+  const bulbs = [
+    [-12, 20, '#ff3d38'], [6, 23, '#ffd63d'], [16, 17, '#ff9e33'],
+    [-8, 37, '#ffd63d'], [9, 41, '#ff3d38'], [0, 56, '#ffebaa'],
+  ]
+  bulbs.forEach(([bx, by, color], index) => {
+    ctx.globalAlpha = 0.55 + 0.4 * Math.sin(time * 1.8 + tree.phase + index * 0.22)
+    ctx.fillStyle = color
+    ctx.beginPath(); ctx.arc(bx, by, 2.3, 0, Math.PI * 2); ctx.fill()
+  })
   ctx.globalAlpha = 1
+  for (const gift of tree.gifts || []) drawGiftOnTree(ctx, gift)
   ctx.restore()
   if (tree.magicRing > 0) {
     const t = 1 - tree.magicRing / 0.85
@@ -292,8 +347,5 @@ function drawTree(ctx, tree, time) {
 }
 
 function drawGiftOnTree(ctx, gift) {
-  const styles = [['#d92638', '#ffc747'], ['#2f9e57', '#fff3e6'], ['#4269d8', '#ffc747'], ['#e07ab2', '#fff3e6']]
-  const [box, ribbon] = styles[gift.style % styles.length]
-  ctx.fillStyle = box; ctx.fillRect(gift.x - 5, gift.y - 4, 10, 8)
-  ctx.fillStyle = ribbon; ctx.fillRect(gift.x - 1, gift.y - 4, 2, 8); ctx.fillRect(gift.x - 5, gift.y - 1, 10, 2)
+  drawGift(ctx, gift.x, gift.y, 0, gift.style, 0.55)
 }

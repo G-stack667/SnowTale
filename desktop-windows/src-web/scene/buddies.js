@@ -37,7 +37,7 @@ export class BuddyScene {
     Cfg.buddyCounts.forEach((count, index) => {
       const meta = Cfg.buddies[index]
       const prefersDock = [0, 1, 5].includes(index)
-      const side = [0, 2, 4].includes(index) ? -1 : 1
+      const side = (index === 0 || index === 2 || (index === 4 && nth % 2 === 0)) ? -1 : 1
       const maxCount = Math.min(3, count, Math.max(0, 14 - this.buddies.length))
       for (let nth = 0; nth < maxCount; nth += 1) {
         let x
@@ -98,7 +98,11 @@ export class BuddyScene {
   }
 
   pointerDown(x, y) {
-    const hit = [...this.buddies].reverse().find((b) => Math.hypot(b.x - x, b.y - y) < 30)
+    const hit = [...this.buddies].reverse().find((b) => {
+      const cx = b.attachedWall !== 0 ? (b.attachedWall < 0 ? b.x + 22 : b.x - 22) : b.x
+      const cy = b.attachedWall !== 0 ? b.y : b.y + 22
+      return Math.hypot(cx - x, cy - y) <= 34
+    })
     if (!hit) return false
     this.dragged = hit
     this.dragOffset = { x: hit.x - x, y: hit.y - y }
