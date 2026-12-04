@@ -37,7 +37,7 @@ gifts.onGiftHang = (point) => effects.burst(point.x, point.y, { hearts: true })
 
 async function openSettingsWindow() {
   try {
-    const tauri = await import('@tauri-apps/api/core')
+    const tauri = await import('./tauri-core.js')
     const opened = await tauri.invoke('toggle_settings_window', { visible: true })
     settingsWindowOpen = Boolean(opened)
     if (settingsWindowOpen) {
@@ -111,7 +111,7 @@ let settingsWindowOpen = false
 
 async function setupHitTest() {
   try {
-    const tauri = await import('@tauri-apps/api/core')
+    const tauri = await import('./tauri-core.js')
     hitTest.tauri = true
     hitTest.set = (hits) => tauri.invoke('set_overlay_hit_test', { hits })
     hitTest.settingsVisible = async () => Boolean(await tauri.invoke('settings_window_visible'))
@@ -181,7 +181,7 @@ async function handleSceneAction(action) {
     case 'sweep-now': plows.start(); break
     case 'start-screensaver': {
       try {
-        const tauri = await import('@tauri-apps/api/core')
+        const tauri = await import('./tauri-core.js')
         await tauri.invoke('start_screensaver')
       } catch { /* browser preview */ }
       break
@@ -196,7 +196,7 @@ async function handleSceneAction(action) {
 }
 
 try {
-  const { listen } = await import('@tauri-apps/api/event')
+  const { listen } = await import('./tauri-event.js')
   await listen('toggle-pause', () => { paused = field.togglePause() })
   await listen('settings-action', (event) => handleSceneAction(event.payload?.action))
   await listen('settings-window-closed', () => {
@@ -207,7 +207,12 @@ try {
   })
   await listen('settings-config', (event) => {
     const patch = event.payload?.config
-    if (patch && typeof patch === 'object') Object.assign(Cfg, patch)
+    if (patch && typeof patch === 'object') {
+      for (const [key, value] of Object.entries(patch)) {
+        const descriptor = Object.getOwnPropertyDescriptor(Cfg, key)
+        if (!descriptor || descriptor.writable || descriptor.set) Cfg[key] = value
+      }
+    }
     field.applyBatterySaver()
     if (event.payload?.restartBuddies) buddies.spawn()
     if (event.payload?.rebuildTrees) trees.sync()

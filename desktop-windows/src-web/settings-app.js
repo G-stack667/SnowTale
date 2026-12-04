@@ -10,7 +10,7 @@ let paused = false
 
 async function invoke(command, payload = {}) {
   try {
-    const tauri = await import('@tauri-apps/api/core')
+    const tauri = await import('./tauri-core.js')
     return await tauri.invoke(command, payload)
   } catch {
     return null
@@ -21,7 +21,7 @@ async function broadcastConfig(extra = {}) {
   const { buddies, plowStyles, garlandPalettes, reindeerOptions, sweepOptions, screensaverOptions, builtInTracks, ...config } = Cfg
   const payload = { config: { ...config, ...extra }, restartBuddies: false, rebuildTrees: false, rebuildGarlands: false }
   try {
-    const { emit } = await import('@tauri-apps/api/event')
+    const { emit } = await import('./tauri-event.js')
     await emit('settings-config', payload)
   } catch {
     /* browser preview */
@@ -31,7 +31,7 @@ async function broadcastConfig(extra = {}) {
 
 async function broadcastAction(action) {
   try {
-    const { emit } = await import('@tauri-apps/api/event')
+    const { emit } = await import('./tauri-event.js')
     await emit('settings-action', { action })
   } catch {
     /* browser preview */

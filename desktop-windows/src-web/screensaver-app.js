@@ -180,7 +180,7 @@ function updateClock() {
 async function closeScreensaver() {
   if (!exitArmed || performance.now() - startedAt < 650) return
   try {
-    const tauri = await import('@tauri-apps/api/core')
+    const tauri = await import('./tauri-core.js')
     await tauri.invoke('close_screensaver')
   } catch { window.close() }
 }
