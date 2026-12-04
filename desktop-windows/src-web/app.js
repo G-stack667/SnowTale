@@ -174,7 +174,7 @@ window.addEventListener('pointerdown', (event) => {
   syncHitTest(event.clientX, event.clientY)
 })
 
-function handleSceneAction(action) {
+async function handleSceneAction(action) {
   switch (action) {
     case 'shake-windows': if (!Cfg.snowOnWindows) return; field.syncCount(); break
     case 'snow-burst': if (!Cfg.snowOnDock) return; for (let i = 0; i < 120; i += 1) field.flakes.push(field.createFlake(false)); break

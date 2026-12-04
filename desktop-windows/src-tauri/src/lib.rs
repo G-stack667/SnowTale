@@ -107,7 +107,6 @@ fn toggle_settings_window(app: tauri::AppHandle, visible: bool) -> tauri::Result
         let _ = window.set_ignore_cursor_events(false);
         let _ = window.show();
         let _ = window.set_always_on_top(true);
-        let _ = window.set_focus();
     } else {
         let _ = window.set_ignore_cursor_events(true);
         #[cfg(target_os = "windows")]
