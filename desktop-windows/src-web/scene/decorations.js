@@ -16,7 +16,7 @@ export class GarlandScene {
     if (!Cfg.garlandsEnabled || this.width < 120) return
     const inset = 14
     const span = Math.max(40, this.width - inset * 2)
-    const swags = Math.max(2, Math.round(span / 148))
+    const swags = Math.max(2, Math.round(span / 112))
     const stepW = span / swags
     const palette = Cfg.garlandPalettes[Cfg.garlandPreset]
     let idx = 0
@@ -26,7 +26,7 @@ export class GarlandScene {
         const u = (k + 0.5) / 4
         this.bulbs.push({
           x: x0 + u * stepW,
-          y: 18 + 4 * u * (1 - u) * 18,
+          y: 1 + 4 * u * (1 - u) * 11,
           color: palette[idx % palette.length],
           phase: idx * 0.85,
         })
@@ -42,7 +42,17 @@ export class GarlandScene {
     ctx.lineWidth = 1.45
     ctx.lineCap = 'round'
     ctx.beginPath()
-    this.bulbs.forEach((bulb, index) => index ? ctx.lineTo(bulb.x, bulb.y) : ctx.moveTo(bulb.x, bulb.y))
+    const swagCount = Math.max(2, Math.round((this.width - 28) / 112))
+    const inset = 14
+    const span = Math.max(40, this.width - inset * 2)
+    for (let i = 0; i < swagCount; i += 1) {
+      const x0 = inset + i * span / swagCount
+      const x1 = x0 + span / swagCount
+      const midX = (x0 + x1) / 2
+      const midY = -23
+      i === 0 ? ctx.moveTo(inset, -1) : ctx.lineTo(x0, -1)
+      ctx.quadraticCurveTo(midX, midY, x1, -1)
+    }
     ctx.stroke()
     const freq = (1.2 + Cfg.garlandTwinkle * 7.8) * this.musicBoost
     const amp = 0.22 + Cfg.garlandTwinkle * 0.65
@@ -286,6 +296,15 @@ function drawTree(ctx, tree, time) {
   ctx.fillStyle = '#704021'
   ctx.beginPath(); ctx.roundRect(-5.5, 0, 11, 14, 2); ctx.fill()
 
+  ctx.fillStyle = '#db333d'
+  ctx.beginPath(); ctx.roundRect(-20.5, -0.5, 11, 9.5, 1.5); ctx.fill()
+  ctx.fillStyle = '#facd47'
+  ctx.fillRect(-15.9, -0.5, 2.2, 9.5)
+  ctx.fillStyle = '#248047'
+  ctx.beginPath(); ctx.roundRect(9, -1, 10, 8.6, 1.5); ctx.fill()
+  ctx.fillStyle = '#facd47'
+  ctx.fillRect(13.9, -1, 2.2, 8.6)
+
   const tiers = [
     { bottom: 11, top: 38, halfW: 28, color: '#145c33' },
     { bottom: 28, top: 56, halfW: 22, color: '#1a7040' },
@@ -332,7 +351,11 @@ function drawTree(ctx, tree, time) {
     [-8, 37, '#ffd63d'], [9, 41, '#ff3d38'], [0, 56, '#ffebaa'],
   ]
   bulbs.forEach(([bx, by, color], index) => {
-    ctx.globalAlpha = 0.55 + 0.4 * Math.sin(time * 1.8 + tree.phase + index * 0.22)
+    const pulse = 0.25 + 0.7 * Math.abs(Math.sin(time * 1.8 + tree.phase + index * 0.22))
+    ctx.globalAlpha = 0.72 * pulse
+    ctx.fillStyle = color
+    ctx.beginPath(); ctx.arc(bx, by, 5.5, 0, Math.PI * 2); ctx.fill()
+    ctx.globalAlpha = 1
     ctx.fillStyle = color
     ctx.beginPath(); ctx.arc(bx, by, 2.3, 0, Math.PI * 2); ctx.fill()
   })

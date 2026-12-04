@@ -431,6 +431,7 @@ function drawBuddy(ctx, buddy) {
   if (buddy.parachute) drawParachute(ctx, buddy.dir)
   ctx.rotate(buddy.bodyRotation || 0)
   ctx.scale(buddy.dir, buddy.squash || 1)
+  ctx.scale(1.24, 1.24)
   const m = buddy.meta
 
   if (buddy.kind === 0) drawPuppy(ctx, m)
